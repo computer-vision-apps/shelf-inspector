@@ -44,10 +44,10 @@ $env:SHELF_CPU_LABEL = 'AMD Ryzen 7 7840HS' # Set to your CPU model for a new re
 
 Build the web bundle before the Edge checks. The browser tests start an isolated service on loopback port 8130 with a temporary SQLite database. To regenerate the synthetic PNGs and fit the classifier from the recorded training split, run `python -m tools.fixtures` and then `python -m tools.train` with the repository virtual environment. Run `python -m tools.challenge` to regenerate and evaluate the separate two-row challenge.
 
-[Architecture, evaluation, model card and owner learning exercises](docs/architecture.md) · [Per-facing results](data/evaluation-v1.json) · [Reviewed occlusion at 320 px](docs/evidence/occlusion-narrow.png)
+[Architecture, evaluation, model card and learning exercises](docs/architecture.md) · [Per-facing results](data/evaluation-v1.json) · [Reviewed occlusion at 320 px](docs/evidence/occlusion-narrow.png)
 
 ## Data and scope
 
 Processing stays on this computer. The server holds originals in memory during analysis and removes inbound metadata and pixels outside the marked shelf from stored previews. Details visible inside the selected shelf remain visible. Use **Delete inspection** to remove the local record and its previews immediately. The service expires previews after 24 hours and results after 30 days. Keep derived downloads under your own retention controls.
 
-The demo uses original procedural shelf scenes and locally fitted coefficients. The detectors score gap versus occupied in the three-facing row. Category mismatches come from the reviewer’s observations and the expected planogram categories. Read the model card for glare, occlusion, packaging and generalization limits. Project licensing and publication remain owner decisions.
+The demo uses original procedural shelf scenes and locally fitted coefficients. The detectors score gap versus occupied in the three-facing row. Category mismatches come from the reviewer’s observations and the expected planogram categories. Read the model card for glare, occlusion, packaging and generalization limits. No project licence has been chosen yet.
