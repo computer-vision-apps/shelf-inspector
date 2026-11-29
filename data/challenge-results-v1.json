@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "scene": "challenge-two-row",
+  "row_count": 2,
+  "facing_count": 6,
+  "sha256": "8f23ef0efc816fa3829d1bdabf27a40c5d167bb7e3d00da5aef8efff083ea374",
+  "detectors": {
+    "brightness-v1": {
+      "classes": {
+        "gap": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "occupied": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "first_call_wall_ms": 3.491,
+      "wall_latency": {
+        "p50_ms": 3.529,
+        "p95_ms": 4.188
+      },
+      "images_per_second_serial": 274.2,
+      "geometry_mean_iou": 1.0,
+      "rows": [
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.4479,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.4507,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.4478,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.4482,
+          "uncertain": false,
+          "iou": 1.0
+        }
+      ]
+    },
+    "appearance-v1": {
+      "classes": {
+        "gap": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "occupied": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "first_call_wall_ms": 5.843,
+      "wall_latency": {
+        "p50_ms": 5.419,
+        "p95_ms": 6.036
+      },
+      "images_per_second_serial": 180.2,
+      "geometry_mean_iou": 1.0,
+      "rows": [
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0131,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "upper",
+          "condition": "similar-packages",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0135,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0132,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "lower",
+          "condition": "similar-packages",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0174,
+          "uncertain": false,
+          "iou": 1.0
+        }
+      ]
+    }
+  }
+}

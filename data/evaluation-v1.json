@@ -1,0 +1,612 @@
+{
+  "schema": 1,
+  "manifest_sha256": "9f8e8e9c76a4d71c05ffe6761d563b7ac0a68156b2100185984e58aadbdad023",
+  "weights_sha256": "b3b38d068248ef08923a607061f4afa59dcfc03621e12163f31ca543043803c2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD Ryzen 7 7840HS",
+  "python": "3.13.15",
+  "opencv": "4.13.0",
+  "numpy": "2.5.5",
+  "held_out_scenes": 9,
+  "held_out_facings": 27,
+  "unusable_scenes": 0,
+  "runs_per_scene": 15,
+  "threads": 1,
+  "fixture_round_trip_max_px": 1.2710574864626038e-13,
+  "detectors": {
+    "brightness-v1": {
+      "classes": {
+        "gap": {
+          "tp": 11,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.7857,
+          "recall": 0.8462
+        },
+        "occupied": {
+          "tp": 11,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.8462,
+          "recall": 0.7857
+        }
+      },
+      "first_call_wall_ms": 5.444,
+      "wall_latency": {
+        "p50_ms": 4.032,
+        "p95_ms": 5.359
+      },
+      "images_per_second_serial": 243.4,
+      "geometry_mean_iou": 1.0,
+      "rows": [
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5009,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5012,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.976,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5077,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.1867,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.196,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5135,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5285,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5134,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "occupied",
+          "score": 0.3467,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.3099,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.306,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "occupied",
+          "score": 0.0,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.5311,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.9686,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.9687,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 1.0,
+          "uncertain": false,
+          "iou": 1.0
+        }
+      ]
+    },
+    "appearance-v1": {
+      "classes": {
+        "gap": {
+          "tp": 12,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.9231
+        },
+        "occupied": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 3,
+          "precision": 0.9167,
+          "recall": 0.7857
+        }
+      },
+      "first_call_wall_ms": 5.882,
+      "wall_latency": {
+        "p50_ms": 5.76,
+        "p95_ms": 6.993
+      },
+      "images_per_second_serial": 169.3,
+      "geometry_mean_iou": 1.0,
+      "rows": [
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0252,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-clean",
+          "condition": "clean",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0177,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.1242,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-glare",
+          "condition": "glare",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.007,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.536,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.4896,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-plain",
+          "condition": "plain",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.006,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-tilt",
+          "condition": "tilt",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0243,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0061,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "occupied",
+          "score": 0.1014,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-occluded",
+          "condition": "occluded",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0339,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.023,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-shadow",
+          "condition": "shadow",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": true,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-missing-labels",
+          "condition": "labels-missing",
+          "facing": "A3",
+          "truth": "occupied",
+          "prediction": "occupied",
+          "score": 0.0076,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A1",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A2",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-empty",
+          "condition": "clean",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A1",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.7735,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A2",
+          "truth": "occupied",
+          "prediction": "gap",
+          "score": 0.7735,
+          "uncertain": false,
+          "iou": 1.0
+        },
+        {
+          "scene": "test-low-detail",
+          "condition": "low-detail",
+          "facing": "A3",
+          "truth": "gap",
+          "prediction": "gap",
+          "score": 0.8464,
+          "uncertain": false,
+          "iou": 1.0
+        }
+      ]
+    }
+  }
+}

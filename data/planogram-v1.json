@@ -1,0 +1,10 @@
+{
+  "id": "demo-3-v1",
+  "version": 1,
+  "canonical_size": [720, 360],
+  "facings": [
+    {"id": "A1", "category": "pantry", "box": [44, 51, 233, 300]},
+    {"id": "A2", "category": "pantry", "box": [265, 51, 454, 300]},
+    {"id": "A3", "category": "drinks", "box": [486, 51, 675, 300]}
+  ]
+}
