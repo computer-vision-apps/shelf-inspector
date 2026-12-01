@@ -213,7 +213,12 @@ def real_result(profile: str) -> JsonDict | None:
     measured: JsonDict | None = report["profiles"].get(profile)
     if measured is None:
         return None
-    return {"images": report["images"], "boxes": report["boxes"], "profile": profile, **measured}
+    # Prefer the timing from the separate benchmark on an idle machine (tools.evaluate_products latency).
+    timing = DATA / "results" / "latency.json"
+    clean = json.loads(timing.read_text(encoding="utf-8")).get("threads_8", {}) if timing.is_file() else {}
+    latency = clean.get(profile) if isinstance(clean.get(profile), dict) else measured["latency_seconds"]
+    return {"images": report["images"], "boxes": report["boxes"], "profile": profile, **measured,
+            "latency_seconds": latency}
 
 
 def install_pages(app: FastAPI, config: ServiceConfig) -> None:

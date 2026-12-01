@@ -103,7 +103,7 @@ test("switch detector, reopen a saved run, and recover a stale review", async ({
   const other = await page.request.patch(path, {data: {version: 0, action: "reject", reason: "glare"}});
   expect(other.status()).toBe(200);
   await page.getByRole("button", {name: "Save review"}).click();
-  await expect(page.getByRole("alert")).toContainText("A newer review was saved");
+  await expect(page.getByRole("alert")).toContainText("Someone saved a newer review");
   await expect(row).toContainText("Unresolved");
   await page.getByRole("button", {name: "Save review"}).click();
   await expect(page.getByRole("status")).toHaveText("Review saved.");

@@ -30,7 +30,8 @@ describe("Workspace", () => {
     expect(document.querySelectorAll(".outline")).toHaveLength(0);
     await userEvent.selectOptions(screen.getByLabelText("Findings image"), "after");
     expect(screen.getByText("You recorded a different category")).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText("Category"), "pantry");
+    await userEvent.selectOptions(screen.getByLabelText("Category"), "drinks");
+    await userEvent.selectOptions(screen.getByLabelText("Findings image"), "before");
     expect(screen.getByText("No findings in this category.")).toBeInTheDocument();
     const comparison = screen.getByRole("table", { name: /Your review replaces/ });
     expect(within(comparison).getByText("Appears occupied")).toBeInTheDocument();

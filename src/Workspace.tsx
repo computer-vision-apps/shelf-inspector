@@ -82,7 +82,8 @@ function FindingsSection({ report, busy, onReview, selected, onSelect }: Finding
             onSelect("");
           }}>
             <option value="all">{t("findings.all")}</option>
-            {["pantry", "drinks"].map((key) => <option key={key} value={key}>{t("category." + key)}</option>)}
+            {[...new Set(frame.findings.flatMap((item) => item.category ? [item.category] : []))].sort().map((key) =>
+              <option key={key} value={key}>{t("category." + key)}</option>)}
           </select>
         </label>}
       </div>
