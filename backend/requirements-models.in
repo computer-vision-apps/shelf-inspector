@@ -1,0 +1,8 @@
+# Only for exporting the pretrained models to ONNX (python -m tools.export_models). Not needed to run the app.
+# Windows x64 only: on Linux, install PyTorch's CPU build from https://download.pytorch.org/whl/cpu instead.
+-r requirements.in
+onnx==1.23.2
+onnxscript==0.7.2
+scipy==1.18.1
+torch==2.15.0
+transformers==5.24.1

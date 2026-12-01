@@ -5,7 +5,7 @@ import type { Action, Category, Finding, Label, Reason, ReviewEvent, ReviewPaylo
 const ACTIONS: Action[] = ["accept", "reject", "correct"];
 const REASONS: Reason[] = ["confirmed", "glare", "occlusion", "shadow", "packaging", "geometry", "other"];
 const LABELS: Label[] = ["gap", "occupied", "unknown"];
-const CATEGORIES: (Category | "none")[] = ["none", "pantry", "drinks", "other"];
+const CATEGORIES: (Category | "none")[] = ["none", "pantry", "drinks", "snacks", "household", "other"];
 
 function History({ events }: { events: ReviewEvent[] }) {
   if (!events.length) return null;
@@ -54,7 +54,8 @@ export function Review({ finding, onReview, busy }: ReviewProps) {
   const [action, setAction] = useState<Action>("accept");
   const [label, setLabel] = useState<Label>(finding.prediction === "gap" ? "occupied" : "gap");
   const [reason, setReason] = useState<Reason>("confirmed");
-  const [category, setCategory] = useState<Category | "none">(finding.review?.observed_category ?? "none");
+  const [category, setCategory] = useState<Category | "none">(
+    finding.review?.observed_category ?? finding.matched_category ?? "none");
   const result = resultLabel(action, label, finding.prediction);
   const opened = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);

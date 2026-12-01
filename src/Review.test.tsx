@@ -20,7 +20,7 @@ describe("Review", () => {
     await userEvent.selectOptions(screen.getByLabelText("Decision"), "correct");
     await userEvent.selectOptions(screen.getByLabelText("Corrected label"), "occupied");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Reason" }), "glare");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Observed category/ }), "drinks");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Category you see/ }), "drinks");
     await userEvent.click(screen.getByRole("button", { name: "Save review" }));
     expect(onReview).toHaveBeenCalledWith("before-A1", expect.objectContaining({
       version: 0, action: "correct", label: "occupied", reason: "glare", observed_category: "drinks",
@@ -31,7 +31,7 @@ describe("Review", () => {
     const event = { version: 1, created: 1, action: "accept" as const, label: "gap" as const,
       reason: "confirmed" as const, elapsed_ms: 900, observed_category: null };
     render(<Review finding={finding({ version: 1, review: event, history: [event] })} busy onReview={vi.fn()}/>);
-    expect(screen.queryByRole("combobox", { name: /Observed category/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Category you see/ })).not.toBeInTheDocument();
     expect(screen.getByText("Version history")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
   });

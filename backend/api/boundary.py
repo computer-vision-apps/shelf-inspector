@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 
+from backend.settings import ServiceConfig
 from backend.store.store import StoreError
 
 COOKIE = "cv03_shelf_owner"
@@ -16,16 +17,26 @@ HOST = re.compile(r"(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
-def allowed(request: Request) -> bool:
+def allowed(request: Request, config: ServiceConfig | None = None) -> bool:
+    """Same-origin requests only. Locally: a loopback Host and peer. In the demo: the configured public origin."""
     hosts = request.headers.getlist("host")
     origins = request.headers.getlist("origin")
     sites = request.headers.getlist("sec-fetch-site")
+    same_site = not sites or sites in (["same-origin"], ["none"])
+    if config is not None and config.demo:
+        return bool(len(hosts) == 1 and hosts[0] == config.public_host
+                    and (not origins or origins == [config.public_origin]) and same_site)
     return bool(
         len(hosts) == 1 and HOST.fullmatch(hosts[0])
         and (not origins or origins == [f"http://{hosts[0]}"])
-        and (not sites or sites in (["same-origin"], ["none"]))
+        and same_site
         and (request.client is None or request.client.host in {"127.0.0.1", "::1"}),
     )
+
+
+def visitor(request: Request) -> str:
+    """The client address (behind the reverse proxy, uvicorn takes it from the trusted X-Forwarded-For)."""
+    return request.client.host if request.client else "unknown"
 
 
 def owner(request: Request, create: bool = False) -> str:
@@ -40,8 +51,8 @@ def owner(request: Request, create: bool = False) -> str:
     raise StoreError("not-found", 404)
 
 
-def set_owner(response: Response, token: str) -> None:
-    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=30 * 86400)
+def set_owner(response: Response, token: str, secure: bool = False) -> None:
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=30 * 86400, secure=secure)
 
 
 async def read_json[T: BaseModel](request: Request, model: type[T], limit: int) -> T:

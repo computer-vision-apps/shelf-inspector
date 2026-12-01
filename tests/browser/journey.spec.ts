@@ -7,9 +7,9 @@ interface ExportedReport {
   comparison: unknown[];
 }
 
-async function inspect(page: Page, source?: string) {
+async function inspect(page: Page, source = "glare") {
   await page.goto("/");
-  if (source) await page.getByLabel("Image source").selectOption(source);
+  await page.getByLabel("Image source").selectOption(source);
   await page.getByRole("button", {name: "Run inspection"}).click();
   await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
 }
@@ -18,7 +18,7 @@ test("correct a glare false alarm by keyboard, reload, compare and export", asyn
   const issues: string[] = [];
   page.on("pageerror", (error) => issues.push(String(error)));
   await inspect(page);
-  await expect(page.getByRole("img", {name: /^Before shelf image/})).toBeVisible();
+  await expect(page.getByRole("img", {name: /^Before photo/})).toBeVisible();
   await expect(page.locator(".viewer .outline")).toHaveCount(6);
   const row = page.getByRole("row").filter({has: page.getByRole("button", {name: "Review A1", exact: true})});
   await expect(row).toContainText("Potential shelf gap");
@@ -34,7 +34,7 @@ test("correct a glare false alarm by keyboard, reload, compare and export", asyn
   await page.keyboard.press("Tab");
   await page.keyboard.press("g");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("combobox", {name: "Observed category (optional)"})).toBeFocused();
+  await expect(page.getByRole("combobox", {name: "Category you see (optional)"})).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", {name: "Save review"})).toBeFocused();
   await page.keyboard.press("Enter");
@@ -115,31 +115,72 @@ test("flag a category mismatch and process both shelf heights", async ({ page })
   const a3 = page.getByRole("row").filter({has: page.getByRole("button", {name: "Review A3", exact: true})});
   await expect(a3).toContainText("Appears occupied");
   await a3.getByRole("button").click();
-  await page.getByRole("combobox", {name: "Observed category (optional)"}).selectOption("pantry");
+  await page.getByRole("combobox", {name: "Category you see (optional)"}).selectOption("pantry");
   await page.getByRole("button", {name: "Save review"}).click();
   await page.reload();
-  await expect(a3).toContainText("Possible category mismatch");
+  await expect(a3).toContainText("You recorded a different category");
   await expect(page.getByText("Synthetic two-row shelf · upper row · Brightness baseline")).toBeVisible();
-  await expect(page.getByText(/Possible category mismatches 1/)).toBeVisible();
+  await expect(page.getByText(/Category mismatches you recorded 1/)).toBeVisible();
   await mkdir(".local/evidence", {recursive: true});
   await page.screenshot({path: ".local/evidence/category-review.png", fullPage: true});
   await page.getByRole("combobox", {name: "Image source"}).selectOption("challenge-lower");
   await page.getByRole("button", {name: "Run inspection"}).click();
   const a1 = page.getByRole("row").filter({has: page.getByRole("button", {name: "Review A1", exact: true})});
   await expect(a1).toContainText("Potential shelf gap");
-  await expect(page.getByText(/Possible category mismatches 0/)).toBeVisible();
+  await expect(page.getByText(/Category mismatches you recorded 0/)).toBeVisible();
 });
 
-test("authorized photo with keyboard-editable corners", async ({ page }) => {
+test("your own photo with keyboard-editable corners", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Image source").selectOption("upload");
+  await page.getByRole("combobox", {name: "Detector", exact: true}).selectOption("brightness-v1");
   const run = page.getByRole("button", {name: "Run inspection"});
   await page.getByLabel("Before photo", {exact: true}).setInputFiles("data/fixtures/glare-before.png");
   await expect(page.getByLabel("Top left X")).toBeVisible();
   await page.getByLabel("Top left X").fill("84");
   await expect(run).toBeDisabled();
-  await page.getByRole("checkbox", {name: /authorized to process/}).check();
+  await page.getByRole("checkbox", {name: /permission to use/}).check();
   await run.click();
   await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
-  await expect(page.getByText("Authorized photos", {exact: false}).last()).toBeVisible();
+  await expect(page.getByText("Your photos", {exact: false}).last()).toBeVisible();
+});
+
+test("find gaps in a real shelf photo with the product detector and review one", async ({ page, request }) => {
+  const catalog = await (await request.get("/api/v1/catalog")).json() as { models_available: boolean };
+  test.skip(!catalog.models_available, "The ONNX models are not installed (python -m tools.export_models).");
+  test.setTimeout(180_000);
+  await page.goto("/");
+  await expect(page.getByLabel("Image source")).toHaveValue("shelf-vitamins");
+  await expect(page.getByRole("combobox", {name: "Detector", exact: true})).toHaveValue("owlv2-zero-shot");
+  await page.getByRole("button", {name: "Run inspection"}).click();
+  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible({timeout: 150_000});
+  await expect(page.getByText(/products in \d+ rows/)).toBeVisible();
+  await expect(page.locator(".product-outline").first()).toBeVisible();
+  const first = page.getByRole("row").filter({has: page.getByRole("button", {name: "Review G1", exact: true})});
+  await expect(first).toContainText("Potential shelf gap");
+  await first.getByRole("button").click();
+  await page.getByRole("button", {name: "Save review"}).click();
+  await expect(page.getByRole("status").filter({hasText: "Review saved."})).toBeVisible();
+  const result = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(result.violations).toEqual([]);
+  await mkdir(".local/evidence", {recursive: true});
+  await page.screenshot({path: ".local/evidence/real-shelf.png", fullPage: true});
+});
+
+test("flag possibly misplaced products against a demo planogram", async ({ page, request }) => {
+  const catalog = await (await request.get("/api/v1/catalog")).json() as { models_available: boolean };
+  test.skip(!catalog.models_available, "The ONNX models are not installed (python -m tools.export_models).");
+  test.setTimeout(180_000);
+  await page.goto("/");
+  await page.getByLabel("Image source").selectOption("shelf-household");
+  await page.getByLabel("Planogram").selectOption("household-bay-demo");
+  await expect(page.getByText(/Invented for the Tesco household-bay sample/)).toBeVisible();
+  await page.getByRole("button", {name: "Run inspection"}).click();
+  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible({timeout: 150_000});
+  const flagged = page.getByRole("row").filter({hasText: "Possibly misplaced"}).first();
+  await expect(flagged).toContainText("Planogram expects");
+  await flagged.getByRole("button").click();
+  await page.getByRole("button", {name: "Save review"}).click();
+  await expect(page.getByRole("status").filter({hasText: "Review saved."})).toBeVisible();
+  await expect(page.getByText(/Category mismatches you recorded 1/)).toBeVisible();
 });

@@ -1,0 +1,66 @@
+{
+ "dataset": "8 Wikimedia Commons photos (6 test, 2 tuning), commons-gaps-v1",
+ "labels": "drafted by the coding agent; human check pending",
+ "test_photos": 6,
+ "matching": "centre-in-gap (main) and IoU >= 0.3 one-to-one; ignore regions dropped",
+ "methods": {
+  "brightness-grid": {
+   "precision": 0.375,
+   "recall": 0.1714,
+   "f1": 0.2353,
+   "iou30_precision": 0.25,
+   "iou30_recall": 0.1143,
+   "false_positives_per_image": 1.67,
+   "predictions": 16,
+   "labelled_gaps": 35
+  },
+  "zero-shot-accurate": {
+   "precision": 0.3608,
+   "recall": 0.6286,
+   "f1": 0.4585,
+   "iou30_precision": 0.2165,
+   "iou30_recall": 0.6,
+   "false_positives_per_image": 10.33,
+   "predictions": 97,
+   "labelled_gaps": 35,
+   "settings": "k=2.0 full_width=True min_row_products=1 row_anchor=bottom"
+  },
+  "zero-shot-fast": {
+   "precision": 0.4359,
+   "recall": 0.6571,
+   "f1": 0.5241,
+   "iou30_precision": 0.2564,
+   "iou30_recall": 0.5714,
+   "false_positives_per_image": 7.33,
+   "predictions": 78,
+   "labelled_gaps": 35,
+   "settings": "k=2.0 full_width=True min_row_products=3 row_anchor=bottom"
+  },
+  "appearance-logistic": "not applicable: it scores the fixed three-facing layout only"
+ },
+ "date": "2026-12-01",
+ "earlier_run": {
+  "note": "First scoring of this test set (2026-12-01) with rows grouped by box centre. Afterwards a screenshot of the test photo nj-jars.jpg showed rows split too finely, which led to the bottom-edge row option. That option was chosen on the two validation photos, and the test set was scored a second time (above). Both runs are kept so the change is visible.",
+  "methods": {
+   "brightness-grid": {
+    "precision": 0.375,
+    "recall": 0.1714,
+    "f1": 0.2353,
+    "false_positives_per_image": 1.67
+   },
+   "zero-shot-accurate": {
+    "precision": 0.3462,
+    "recall": 0.6286,
+    "f1": 0.4464,
+    "false_positives_per_image": 8.5
+   },
+   "zero-shot-fast": {
+    "precision": 0.4627,
+    "recall": 0.6286,
+    "f1": 0.533,
+    "false_positives_per_image": 6.0
+   },
+   "appearance-logistic": "not applicable: it scores the fixed three-facing layout only"
+  }
+ }
+}

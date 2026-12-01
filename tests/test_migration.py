@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,7 +32,16 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(frame["summary"]["potential_gaps"], 0)
             self.assertEqual(store.image(token, "legacy", "before", "source"), b"preview")
             with store.connect() as db:
-                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+                db.execute("INSERT INTO review_event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           ("legacy", "before-A1", 2, int(time()), "accept", "occupied", "confirmed", None, "snacks"))
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("INSERT INTO review_event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               ("legacy", "before-A1", 3, int(time()), "accept", "occupied", "confirmed", None, "toys"))
+            self.assertEqual(store.read(token, "legacy")["frames"][0]["findings"][0]["version"], 2)
+            store.delete(token, "legacy")
+            with store.connect() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM review_event").fetchone()[0], 0)
 
     def test_newer_schema_refuses_to_start(self):
         (ROOT / ".local").mkdir(exist_ok=True)

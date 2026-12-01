@@ -1,0 +1,49 @@
+{
+ "dataset": "held-out product crops from 2 Commons photos (Tesco, Consum)",
+ "gallery": "40 reference crops per category: drinks, snacks, pantry, household",
+ "labels": "region rules drafted by the coding agent; human check pending",
+ "embedding": "DINOv2 small, CLS token, cosine similarity, mean of top-3 per category",
+ "operating_points": {
+  "best_f1": {
+   "crops": 130,
+   "per_category_counts": {
+    "household": 14,
+    "pantry": 82,
+    "snacks": 34
+   },
+   "top1_accuracy": 0.3692,
+   "top1_accuracy_by_category": {
+    "household": 0.7857,
+    "pantry": 0.2561,
+    "snacks": 0.4706
+   },
+   "misplaced_precision": 0.5591,
+   "misplaced_recall": 0.8,
+   "false_flag_rate_on_correctly_placed": 0.6308,
+   "f1": 0.6582,
+   "margin": 0.0
+  },
+  "low_false_flags": {
+   "crops": 130,
+   "per_category_counts": {
+    "household": 14,
+    "pantry": 82,
+    "snacks": 34
+   },
+   "top1_accuracy": 0.3692,
+   "top1_accuracy_by_category": {
+    "household": 0.7857,
+    "pantry": 0.2561,
+    "snacks": 0.4706
+   },
+   "misplaced_precision": 0.8,
+   "misplaced_recall": 0.2154,
+   "false_flag_rate_on_correctly_placed": 0.0538,
+   "f1": 0.3394,
+   "margin": 0.14
+  }
+ },
+ "app_uses": "low_false_flags",
+ "note": "best_f1 was scored first; low_false_flags was then chosen on validation alone and scored once.",
+ "date": "2026-12-01"
+}

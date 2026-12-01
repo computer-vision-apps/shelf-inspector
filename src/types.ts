@@ -1,7 +1,7 @@
 export type Label = "gap" | "occupied" | "unknown";
 export type Action = "accept" | "reject" | "correct";
 export type Reason = "confirmed" | "glare" | "occlusion" | "shadow" | "packaging" | "geometry" | "other";
-export type Category = "pantry" | "drinks" | "other";
+export type Category = "pantry" | "drinks" | "snacks" | "household" | "other";
 export type Role = "before" | "after";
 export type View = "source" | "rectified";
 export type Point = [number, number];
@@ -17,10 +17,17 @@ export interface ReviewEvent {
   observed_category: Category | null;
 }
 
+export type FindingKind = "facing" | "gap" | "misplaced";
+
 export interface Finding {
   id: string;
   facing_id: string;
-  category: Category;
+  kind?: FindingKind;
+  row?: number;
+  evidence?: string[];
+  matched_category?: Category;
+  margin?: number;
+  category: Category | null;
   score: number;
   prediction: Label;
   uncertain: boolean;
@@ -39,6 +46,13 @@ export interface Summary {
   potential_gaps: number;
   unresolved: number;
   category_mismatches: number;
+  possibly_misplaced?: number;
+}
+
+export interface Product {
+  source_polygon: Point[];
+  rectified_box: [number, number, number, number];
+  score: number;
 }
 
 export interface Frame {
@@ -50,6 +64,9 @@ export interface Frame {
   exposure: { bright_fraction: number; dark_fraction: number };
   findings: Finding[];
   summary: Summary;
+  products?: Product[];
+  rows?: number;
+  inference_ms?: number;
 }
 
 export interface Change {
@@ -101,9 +118,28 @@ export interface ChallengeData {
   detectors: Record<string, { classes: { gap: ClassMetrics } }>;
 }
 
+export interface RealResult {
+  images: number;
+  boxes: number;
+  ap50: number;
+  operating_point: { threshold: number; precision: number; recall: number; false_positives_per_image: number };
+  latency_seconds: { p50: number; p95: number };
+}
+
+export interface PlanogramInfo {
+  id: string;
+  title: string;
+  note: string;
+}
+
 export interface Catalog {
+  planograms: PlanogramInfo[];
   evaluation: EvaluationData;
   challenge: ChallengeData;
+  real: RealResult | null;
+  models_available: boolean;
+  mode?: "local" | "demo";
+  retention_minutes?: number;
 }
 
 export interface ReviewPayload {

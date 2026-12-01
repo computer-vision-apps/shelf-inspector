@@ -74,7 +74,8 @@ class LocalApiTest(unittest.TestCase):
         self.fail("Inspection timed out")
 
     def test_liveness_and_catalog(self):
-        self.assertEqual(self.call("/health/live")[:2], (200, {"project": "CV-03", "status": "ok"}))
+        self.assertEqual(self.call("/health/live")[:2],
+                         (200, {"project": "shelf-inspector", "status": "ok", "mode": "local"}))
         status, catalog, _ = self.call("/api/v1/catalog")
         self.assertEqual(status, 200)
         self.assertEqual(catalog["planogram"]["id"], "demo-3-v1")
@@ -172,7 +173,8 @@ class LocalApiTest(unittest.TestCase):
         self.assertEqual(self.call(path + "A3", "PATCH", decision, cookie)[0], 200)
         frame = self.call(route + "/export", cookie=cookie)[1]["frames"][0]
         self.assertEqual(frame["summary"], {"facings": 3, "reviewed": 1, "potential_gaps": 1,
-                                           "unresolved": 0, "category_mismatches": 1})
+                                           "unresolved": 0, "category_mismatches": 1,
+                                           "possibly_misplaced": 0})
         self.assertTrue(frame["findings"][2]["category_mismatch"])
         self.assertEqual(self.call(path + "A3", "PATCH", decision, cookie)[0], 409)
         updated = {"version": 1, "action": "accept", "reason": "confirmed", "observed_category": "drinks"}

@@ -30,11 +30,12 @@ export async function request<T>(url: string, method: Method = "GET", payload?: 
 }
 
 export async function waitForInspection(id: string, signal: AbortSignal): Promise<Report> {
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+  // The product detector can take half a minute on a slow CPU; the facing scorers answer in milliseconds.
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
   while (!deadline.aborted) {
     const report = await request<Report>(inspections + "/" + id, "GET", undefined, deadline);
     if (report.status !== "pending") return report;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
   throw new RequestError("request");
 }

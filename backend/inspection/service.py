@@ -6,14 +6,19 @@ from dataclasses import dataclass
 from hashlib import sha256
 from time import perf_counter
 
+from backend.inspection import planogram as planograms
 from backend.inspection.catalog import PLANOGRAM, scene_manifest
-from backend.inspection.contracts import Submission, Upload
+from backend.inspection.contracts import Detector, Submission, Upload
+from backend.inspection.shelf import SHELF_DETECTOR, ShelfModels, analyze_photo, shelf_previews
 from backend.settings import DATA, JsonDict
 from backend.vision.facings import FacingDetector, inspect
 from backend.vision.geometry import SIZE, Image, Point, valid_corners
 from backend.vision.media import MediaError, asset, decode, preview
 
 SAMPLES = {"glare": ("glare-before", "glare-after"), "occlusion": ("test-occluded",)}
+# Real shelf photos from Wikimedia Commons (see data/photos/photos.json for authors and licenses).
+PHOTO_SAMPLES = {"shelf-vitamins": "nj-jars.jpg", "shelf-chiller": "woking-bare-shelves.jpg",
+                 "shelf-household": "tesco-easter-eggs.jpg", "shelf-drinks": "energy-drinks.jpg"}
 Previews = dict[tuple[str, str], bytes]
 
 
@@ -48,7 +53,24 @@ def sample_frame(scene: JsonDict, role: str) -> Frame:
     return make_frame(data, scene["corners"], role)
 
 
+def photo_frame(sample: str) -> Frame:
+    photos = {photo["file"]: photo for photo in
+              json.loads((DATA / "photos" / "photos.json").read_text(encoding="utf-8"))["photos"]}
+    photo = photos[PHOTO_SAMPLES[sample]]
+    data = (DATA / "photos" / photo["file"]).read_bytes()
+    if sha256(data).hexdigest() != photo["sha256"]:
+        raise MediaError("invalid-media")
+    pixels = decode(data)
+    height, width = pixels.shape[:2]
+    corners: list[Point] = [(0, 0), (width - 1, 0), (width - 1, height - 1), (0, height - 1)]
+    manifest = asset(data, pixels, "before", None) | {"source": photo["source_page"], "author": photo["author"],
+                                                       "license": photo["license"]}
+    return Frame(pixels, corners, manifest)
+
+
 def prepare(submission: Submission) -> list[Frame]:
+    if submission.sample in PHOTO_SAMPLES:
+        return [photo_frame(submission.sample)]
     if submission.sample in {"challenge-upper", "challenge-lower"}:
         name = submission.sample.removeprefix("challenge-")
         rows = json.loads((DATA / "challenge-v1.json").read_text(encoding="utf-8"))["scenes"]
@@ -78,18 +100,37 @@ def analyze_frame(frame: Frame, detector: FacingDetector) -> tuple[JsonDict, Pre
                       (role, "rectified"): preview(rectified)}
 
 
-def analyze(frames: list[Frame], detector: FacingDetector, sample: str | None) -> tuple[JsonDict, Previews]:
+def analyze_shelf_frame(frame: Frame, models: ShelfModels, plan: planograms.Planogram | None
+                        ) -> tuple[JsonDict, Previews]:
+    role = frame.manifest["role"]
+    result, view = analyze_photo(frame.pixels, frame.corners, role, models, planogram=plan)
+    metadata = {**frame.manifest, "shelf_region": frame.corners, **result}
+    return metadata, shelf_previews(frame.pixels, frame.corners, view, role)
+
+
+def analyze(frames: list[Frame], detector: Detector, sample: str | None, *,
+            models: ShelfModels | None = None, planogram: str = "none") -> tuple[JsonDict, Previews]:
     reports, previews = [], {}
+    plan = planograms.load(planogram) if detector == SHELF_DETECTOR and planogram != "none" else None
     for frame in frames:
-        result, images = analyze_frame(frame, detector)
+        if detector == SHELF_DETECTOR:
+            if models is None:
+                raise MediaError("models-missing")
+            result, images = analyze_shelf_frame(frame, models, plan)
+        else:
+            facing: FacingDetector = "brightness-v1" if detector == "brightness-v1" else "appearance-v1"
+            result, images = analyze_frame(frame, facing)
         reports.append(result)
         previews.update(images)
-    return {"schema_version": 1, "planogram": PLANOGRAM["id"], "detector": detector,
+    used = PLANOGRAM["id"] if detector != SHELF_DETECTOR else (plan.id if plan else None)
+    return {"schema_version": 2, "planogram": used, "detector": detector,
             "sample": sample, "frames": reports}, previews
 
 
 def compare(frames: list[JsonDict]) -> list[JsonDict]:
-    if len(frames) < 2:
+    """Facing-by-facing labels for the fixed three-facing shelf. Free-form photos compare totals instead."""
+    if len(frames) < 2 or any(finding.get("kind", "facing") != "facing" for frame in frames
+                              for finding in frame["findings"]):
         return []
     return [{"facing_id": first["facing_id"], "before": effective_label(first), "after": effective_label(second)}
             for first, second in zip(frames[0]["findings"], frames[1]["findings"], strict=True)]
@@ -102,11 +143,14 @@ def effective_label(finding: JsonDict) -> str:
 
 def summarize(findings: list[JsonDict]) -> dict[str, int]:
     totals = {"facings": len(findings), "reviewed": 0, "potential_gaps": 0, "unresolved": 0,
-              "category_mismatches": 0}
+              "category_mismatches": 0, "possibly_misplaced": 0}
     for finding in findings:
         label = effective_label(finding)
         totals["reviewed"] += int(finding["review"] is not None)
         totals["potential_gaps"] += int(label == "gap")
         totals["unresolved"] += int(label == "unknown")
         totals["category_mismatches"] += int(finding["category_mismatch"])
+        totals["possibly_misplaced"] += int(finding.get("kind") == "misplaced" and label == "occupied"
+                                            and not (finding["review"] and finding["review"]["observed_category"]
+                                                     == finding["category"]))
     return totals

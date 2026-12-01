@@ -19,20 +19,23 @@ if TYPE_CHECKING:
 PREVIEW_TTL = 24 * 3600
 RECORD_TTL = 30 * PREVIEW_TTL
 CAPACITY = 100
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MIGRATIONS = Path(__file__).with_name("migrations")
 
 
 class StoreError(ValueError):
-    def __init__(self, code: str, status: int) -> None:
+    def __init__(self, code: str, status: int, retry_after: int | None = None) -> None:
         super().__init__(code)
         self.code = code
         self.status = status
+        self.retry_after = retry_after
 
 
 class Store:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, preview_ttl: int = PREVIEW_TTL, record_ttl: int = RECORD_TTL) -> None:
         self.path = path
+        self.preview_ttl = preview_ttl
+        self.record_ttl = record_ttl
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -64,9 +67,9 @@ class Store:
     def purge(self, clock: int | None = None) -> None:
         now = int(time()) if clock is None else clock
         with self.connect() as db:
-            db.execute("DELETE FROM inspection WHERE created <= ?", (now - RECORD_TTL,))
+            db.execute("DELETE FROM inspection WHERE created <= ?", (now - self.record_ttl,))
             db.execute("DELETE FROM preview WHERE inspection_id IN (SELECT id FROM inspection WHERE created <= ?)",
-                       (now - PREVIEW_TTL,))
+                       (now - self.preview_ttl,))
 
     @staticmethod
     def owner_key(owner: str) -> str:
@@ -88,7 +91,7 @@ class Store:
             rows = db.execute(
                 "SELECT id, created, status FROM inspection WHERE owner=? AND created>? "
                 "ORDER BY created DESC, rowid DESC",
-                (self.owner_key(owner), int(time()) - RECORD_TTL),
+                (self.owner_key(owner), int(time()) - self.record_ttl),
             )
             return [dict(row) for row in rows]
 
@@ -108,7 +111,7 @@ class Store:
     def owned(self, db: sqlite3.Connection, owner: str, inspection_id: str) -> sqlite3.Row:
         row: sqlite3.Row | None = db.execute(
             "SELECT * FROM inspection WHERE id=? AND owner=? AND created>?",
-            (inspection_id, self.owner_key(owner), int(time()) - RECORD_TTL),
+            (inspection_id, self.owner_key(owner), int(time()) - self.record_ttl),
         ).fetchone()
         if row is None:
             raise StoreError("not-found", 404)
@@ -141,7 +144,7 @@ class Store:
                                category_mismatch=observed is not None and observed != finding["category"])
             frame["summary"] = summarize(frame["findings"])
         return {"id": inspection_id, "status": row["status"], "created": row["created"], "error": row["error"],
-                "preview_available": row["status"] == "ready" and row["created"] > int(time()) - PREVIEW_TTL,
+                "preview_available": row["status"] == "ready" and row["created"] > int(time()) - self.preview_ttl,
                 **report, "comparison": compare(report.get("frames", []))}
 
     def record_review(self, owner: str, inspection_id: str, finding_id: str, review: "Review") -> JsonDict:
@@ -176,7 +179,7 @@ class Store:
         with self.connect() as db:
             db.execute("BEGIN")
             row = self.owned(db, owner, inspection_id)
-            if row["created"] <= int(time()) - PREVIEW_TTL:
+            if row["created"] <= int(time()) - self.preview_ttl:
                 raise StoreError("preview-expired", 410)
             preview = db.execute("SELECT jpeg FROM preview WHERE inspection_id=? AND role=? AND kind=?",
                                  (inspection_id, role, kind)).fetchone()

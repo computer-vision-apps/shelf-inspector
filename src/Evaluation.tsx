@@ -1,5 +1,5 @@
 import { percent, t } from "./content";
-import type { ChallengeData, DetectorResult, EvaluationData, Label } from "./types";
+import type { ChallengeData, DetectorResult, EvaluationData, Label, RealResult } from "./types";
 
 const CLASSES: Exclude<Label, "unknown">[] = ["gap", "occupied"];
 
@@ -35,10 +35,32 @@ function Challenge({ challenge }: { challenge: ChallengeData }) {
   </details>;
 }
 
-export function Evaluation({ data, challenge }: { data: EvaluationData; challenge?: ChallengeData }) {
+function Real({ result }: { result: RealResult }) {
+  const point = result.operating_point;
+  const rows: [string, string][] = [
+    ["evaluation.ap", percent(result.ap50)],
+    ["evaluation.precision", percent(point.precision)],
+    ["evaluation.recall", percent(point.recall)],
+    ["evaluation.fpPerImage", point.false_positives_per_image.toFixed(1)],
+    ["evaluation.median", t("evaluation.seconds", { seconds: result.latency_seconds.p50 })],
+  ];
+  return <>
+    <h3>{t("evaluation.realTitle")}</h3>
+    <p className="muted">{t("evaluation.realDescription", { images: result.images, boxes: result.boxes })}</p>
+    <table>
+      <thead><tr><th scope="col">{t("evaluation.metric")}</th><th scope="col">{t("evaluation.result")}</th></tr></thead>
+      <tbody>{rows.map(([key, value]) => <tr key={key}><th scope="row">{t(key)}</th><td>{value}</td></tr>)}</tbody>
+    </table>
+  </>;
+}
+
+export function Evaluation({ data, challenge, real }: { data: EvaluationData; challenge?: ChallengeData;
+  real?: RealResult | null }) {
   const detectors = Object.entries(data.detectors);
   return <section className="card" aria-labelledby="evaluation-heading">
     <h2 id="evaluation-heading">{t("evaluation.title")}</h2>
+    {real && <Real result={real}/>}
+    <h3>{t("evaluation.syntheticTitle")}</h3>
     <p className="muted">{t("evaluation.description", { scenes: data.held_out_scenes, facings: data.held_out_facings })}</p>
     <p className="muted small-screen-hint">{t("evaluation.scroll")}</p>
     <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="evaluation-heading">

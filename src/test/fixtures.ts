@@ -26,6 +26,7 @@ export function report(overrides: Partial<Report> = {}): Report {
 }
 
 export const catalog: Catalog = {
+  planograms: [{ id: "household-bay-demo", title: "Household bay · demo layout", note: "Invented for the demo." }],
   evaluation: {
     held_out_scenes: 9, held_out_facings: 27,
     detectors: {
@@ -39,6 +40,11 @@ export const catalog: Catalog = {
   },
   challenge: { row_count: 2, facing_count: 6,
     detectors: { "brightness-v1": { classes: { gap: { precision: 1, recall: 1, fp: 0, fn: 0 } } } } },
+  real: { images: 120, boxes: 17567, ap50: 0.5, latency_seconds: { p50: 4.2, p95: 5.1 },
+    operating_point: { threshold: 0.2, precision: 0.7, recall: 0.6, false_positives_per_image: 12.5 } },
+  models_available: false,
+  mode: "local",
+  retention_minutes: 43200,
 };
 
 export function json(body: unknown, status = 200): Response {
@@ -61,4 +67,22 @@ export function stubFetch(...routes: Route[]) {
   });
   vi.stubGlobal("fetch", mock);
   return mock;
+}
+
+/** A two-photo report from the product detector: gaps by row, detected products and no fixed facings. */
+export function shelfReport(): Report {
+  const base = report();
+  const frame = base.frames[0];
+  if (!frame) throw new Error("fixture");
+  const gap = finding({ id: "before-G1", facing_id: "G1", kind: "gap", row: 1, category: null,
+    reason: "wide-space", evidence: [], score: 0.8 });
+  const bare = finding({ id: "before-G2", facing_id: "G2", kind: "gap", row: -1, category: null,
+    reason: "empty-detected", evidence: ["empty-detected"], score: 0.4 });
+  const products = [{ source_polygon: [[1, 1], [9, 1], [9, 9], [1, 9]] as [number, number][],
+    rectified_box: [1, 1, 9, 9] as [number, number, number, number], score: 0.6 }];
+  const before = { ...frame, findings: [gap, bare], products, rows: 2, inference_ms: 4200,
+    summary: { ...frame.summary, potential_gaps: 2 } };
+  const after = { ...before, role: "after" as const, findings: [{ ...gap, id: "after-G1" }], products: [],
+    summary: { ...frame.summary, potential_gaps: 1 } };
+  return report({ detector: "owlv2-zero-shot", sample: null, frames: [before, after], comparison: [] });
 }

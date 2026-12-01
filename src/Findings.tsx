@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { inspections } from "./api";
 import { locale, percent, t } from "./content";
-import type { Change, Finding, Frame, Point, Role, View } from "./types";
+import type { Change, Finding, Frame, Point, Product, Role, View } from "./types";
 
 const pointList = (points: Point[]) => points.map((point) => point.join(",")).join(" ");
 
@@ -10,13 +10,20 @@ interface ImageViewProps {
   frame: Frame;
   view: View;
   overlay: boolean;
+  products: boolean;
   zoomed: boolean;
   active: string;
 }
 
+function productPoints(product: Product, view: View): Point[] {
+  if (view === "source") return product.source_polygon;
+  const [x1, y1, x2, y2] = product.rectified_box;
+  return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+}
+
 function Outline({ finding, width, view, active }: { finding: Finding; width: number; view: View; active: string }) {
   const points = view === "source" ? finding.source_polygon : finding.rectified_polygon;
-  const gap = (finding.review?.label ?? finding.prediction) === "gap";
+  const gap = (finding.review?.label ?? finding.prediction) === "gap" || finding.kind === "misplaced";
   const [x, y] = points[0] ?? [0, 0];
   return <g>
     <polygon points={pointList(points)} className={"outline " + (gap ? "gap " : "") + (active === finding.id ? "selected" : "")}/>
@@ -33,7 +40,7 @@ function Caption({ frame }: { frame: Frame }) {
       dateStyle: "medium", timeStyle: "short" }).format(new Date(captured))}</time>}</figcaption>;
 }
 
-export function ImageView({ reportId, frame, view, overlay, zoomed, active }: ImageViewProps) {
+export function ImageView({ reportId, frame, view, overlay, products, zoomed, active }: ImageViewProps) {
   const [failed, setFailed] = useState(false);
   const [width, height] = view === "source" ? [frame.width, frame.height] : frame.rectified_size;
   const role = t("role." + frame.role);
@@ -45,6 +52,8 @@ export function ImageView({ reportId, frame, view, overlay, zoomed, active }: Im
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("workspace.frame", { role })}>
           <image href={`${inspections}/${reportId}/preview/${frame.role}/${view}`}
             width={width} height={height} preserveAspectRatio="none" onError={() => setFailed(true)}/>
+          {products && frame.products?.map((product, index) =>
+            <polygon key={index} points={pointList(productPoints(product, view))} className="product-outline"/>)}
           {overlay && frame.findings.map((finding) =>
             <Outline key={finding.id} finding={finding} width={width} view={view} active={active}/>)}
         </svg>
@@ -54,14 +63,34 @@ export function ImageView({ reportId, frame, view, overlay, zoomed, active }: Im
   </figure>;
 }
 
+/** Where a finding sits: its planogram category for fixture facings, its shelf row for detected gaps. */
+export function placeText(finding: Finding): string {
+  if (finding.kind === "gap") {
+    return finding.row !== undefined && finding.row >= 0 ? t("findings.gapRow", { row: finding.row + 1 })
+      : t("findings.bareShelf");
+  }
+  if (finding.kind === "misplaced" && finding.category) {
+    return t("findings.expects", { category: t("category." + finding.category) });
+  }
+  return finding.category ? t("category." + finding.category) : "";
+}
+
+/** The model's claim in words: a potential gap, a possibly misplaced product, or a fixture facing's label. */
+function Claim({ finding }: { finding: Finding }) {
+  if (finding.kind === "misplaced") {
+    return <><span className="gap-label">{t("findings.misplaced")}</span>
+      <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}
+        {t("findings.looksLike", { category: t("category." + (finding.matched_category ?? "other")) })}</small></>;
+  }
+  return <><span className={finding.prediction === "gap" ? "gap-label" : ""}>{t("label." + finding.prediction)}</span>
+    <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}{t("reason." + finding.reason)}</small></>;
+}
+
 function FindingRow({ finding, selected, onSelect }: { finding: Finding; selected: string;
   onSelect: (id: string) => void }) {
   return <tr role="row" className={selected === finding.id ? "active-row" : ""}>
-    <th scope="row" role="rowheader">{finding.facing_id}<small>{t("category." + finding.category)}</small></th>
-    <td role="cell" className="prediction-cell">
-      <span className={finding.prediction === "gap" ? "gap-label" : ""}>{t("label." + finding.prediction)}</span>
-      <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}{t("reason." + finding.reason)}</small>
-    </td>
+    <th scope="row" role="rowheader">{finding.facing_id}<small>{placeText(finding)}</small></th>
+    <td role="cell" className="prediction-cell"><Claim finding={finding}/></td>
     <td role="cell"><span className="mobile-label" aria-hidden="true">{t("findings.score")}</span>{percent(finding.score)}</td>
     <td role="cell">
       <span className="mobile-label" aria-hidden="true">{t("findings.review")}</span>
@@ -87,6 +116,26 @@ export function FindingTable({ findings, selected, onSelect }: { findings: Findi
         <FindingRow key={finding.id} finding={finding} selected={selected} onSelect={onSelect}/>)}</tbody>
     </table>
   </div>;
+}
+
+export function Totals({ frames }: { frames: Frame[] }) {
+  if (frames.length < 2 || !frames.some((frame) => frame.products)) return null;
+  const rows: [string, (frame: Frame) => number][] = [
+    ["findings.potentialGaps", (frame) => frame.summary.potential_gaps],
+    ["findings.unresolvedCount", (frame) => frame.summary.unresolved],
+    ["findings.productsDetected", (frame) => frame.products?.length ?? 0],
+  ];
+  return <section className="card">
+    <h2>{t("findings.totals")}</h2>
+    <table>
+      <caption>{t("findings.totalsCaption")}</caption>
+      <thead><tr><th scope="col">{t("findings.measure")}</th>
+        {frames.map((frame) => <th key={frame.role} scope="col">{t("role." + frame.role)}</th>)}</tr></thead>
+      <tbody>{rows.map(([key, value]) => <tr key={key}>
+        <th scope="row">{t(key)}</th>{frames.map((frame) => <td key={frame.role}>{value(frame)}</td>)}
+      </tr>)}</tbody>
+    </table>
+  </section>;
 }
 
 export function Comparison({ changes }: { changes: Change[] }) {

@@ -3,7 +3,9 @@ import { RequestError } from "./api";
 import { t } from "./content";
 import type { Point, Role, UploadPayload } from "./types";
 
-const maxBytes = 4 * 1024 * 1024;
+// Phone photos are accepted up to 25 MB and shrunk in the browser before upload (the service takes 4 MiB).
+const maxBytes = 25 * 1024 * 1024;
+export const MAX_SIDE = 2400;
 
 /** A chosen photo, its four shelf corners in source pixels (clockwise from top left) and an optional time. */
 export interface Photo {
@@ -115,7 +117,7 @@ export function Upload({ side, photo, onChange }: UploadProps) {
   </section>;
 }
 
-function readBase64(file: File): Promise<string> {
+function readBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -124,8 +126,27 @@ function readBase64(file: File): Promise<string> {
       else reject(new RequestError("invalid-media"));
     };
     reader.onerror = () => reject(new RequestError("invalid-media"));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
+}
+
+/** Shrinks a photo so its longer side is at most MAX_SIDE, honouring EXIF rotation. Returns the scale used. */
+export async function shrink(file: File): Promise<{ blob: Blob; scale: number }> {
+  if (typeof createImageBitmap !== "function") return { blob: file, scale: 1 };
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  if (scale >= 1) {
+    bitmap.close();
+    return { blob: file, scale: 1 };
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  if (!blob) throw new RequestError("invalid-media");
+  return { blob, scale };
 }
 
 export async function encodePhoto(photo: Photo): Promise<UploadPayload> {
@@ -133,6 +154,8 @@ export async function encodePhoto(photo: Photo): Promise<UploadPayload> {
   if (!photo.file || corners.length !== 4 || photo.points.flat().some((value) => value === "")) {
     throw new RequestError("invalid-corners");
   }
-  return { image: await readBase64(photo.file), corners: corners as Point[],
+  const { blob, scale } = await shrink(photo.file);
+  const scaled = corners.map(([x = 0, y = 0]) => [Math.floor(x * scale), Math.floor(y * scale)] as Point);
+  return { image: await readBase64(blob), corners: scaled,
     captured_at: photo.captured ? new Date(photo.captured).toISOString() : null };
 }

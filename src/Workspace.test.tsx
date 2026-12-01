@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Evaluation } from "./Evaluation";
 import { History } from "./History";
-import { catalog, finding, report } from "./test/fixtures";
+import { catalog, finding, report, shelfReport } from "./test/fixtures";
 import type { Frame } from "./types";
 import { Workspace } from "./Workspace";
 
@@ -29,17 +29,17 @@ describe("Workspace", () => {
     await userEvent.click(screen.getByRole("checkbox"));
     expect(document.querySelectorAll(".outline")).toHaveLength(0);
     await userEvent.selectOptions(screen.getByLabelText("Findings image"), "after");
-    expect(screen.getByText("Possible category mismatch")).toBeInTheDocument();
+    expect(screen.getByText("You recorded a different category")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Category"), "pantry");
-    expect(screen.getByText("No facings in this category.")).toBeInTheDocument();
-    const comparison = screen.getByRole("table", { name: /Reviewer labels take precedence/ });
+    expect(screen.getByText("No findings in this category.")).toBeInTheDocument();
+    const comparison = screen.getByRole("table", { name: /Your review replaces/ });
     expect(within(comparison).getByText("Appears occupied")).toBeInTheDocument();
   });
 
   it("shows a message when previews have expired or fail to load", () => {
     const { unmount } = render(<Workspace report={report({ preview_available: false })} busy={false}
       onReview={vi.fn()} onDelete={vi.fn()}/>);
-    expect(screen.getByText(/Shelf previews have expired/)).toBeInTheDocument();
+    expect(screen.getByText(/photo previews have expired/)).toBeInTheDocument();
     unmount();
     const { container } = render(<Workspace report={report()} busy={false} onReview={vi.fn()} onDelete={vi.fn()}/>);
     const image = container.querySelector("image");
@@ -72,9 +72,45 @@ describe("History and Evaluation", () => {
   });
 
   it("lists detector metrics, failures and the two-row result", () => {
-    render(<Evaluation data={catalog.evaluation} challenge={catalog.challenge}/>);
-    expect(screen.getAllByRole("row")).toHaveLength(3);
+    render(<Evaluation data={catalog.evaluation} challenge={catalog.challenge} real={catalog.real}/>);
+    expect(screen.getAllByRole("row")).toHaveLength(3 + 6);
+    expect(screen.getByText("AP at IoU 0.5")).toBeInTheDocument();
     expect(screen.getByText(/test-glare/)).toBeInTheDocument();
     expect(screen.getByText(/two-row/i)).toBeInTheDocument();
+  });
+});
+
+describe("Workspace for a real photo", () => {
+  it("shows gap rows, detected products and before/after totals", async () => {
+    const { container } = render(<Workspace report={shelfReport()} busy={false} onReview={vi.fn()}
+      onDelete={vi.fn()}/>);
+    expect(screen.getByText("Row 2")).toBeInTheDocument();
+    expect(screen.getByText("Bare shelf")).toBeInTheDocument();
+    expect(screen.getByText(/1 products in 2 rows · found in 4.2 s/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
+    expect(container.querySelectorAll(".product-outline")).toHaveLength(1);
+    await userEvent.selectOptions(screen.getByLabelText("Image view"), "rectified");
+    expect(container.querySelectorAll(".product-outline")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show detected products" }));
+    expect(container.querySelectorAll(".product-outline")).toHaveLength(0);
+    const totals = screen.getByRole("table", { name: /Counts after applying reviewer labels/ });
+    expect(within(totals).getByRole("row", { name: /Potential gaps 2 1/ })).toBeInTheDocument();
+  });
+});
+
+describe("possibly misplaced findings", () => {
+  it("says what the planogram expects and what the product looks like, and preselects that category", async () => {
+    const base = shelfReport();
+    const frame = base.frames[0];
+    if (!frame) throw new Error("fixture");
+    const flagged = finding({ id: "before-P1", facing_id: "P1", kind: "misplaced", category: "drinks",
+      matched_category: "household", prediction: "occupied", reason: "category-mismatch", uncertain: false });
+    const report = { ...base, frames: [{ ...frame, findings: [flagged] }] };
+    render(<Workspace report={report} busy={false} onReview={vi.fn()} onDelete={vi.fn()}/>);
+    expect(screen.getByText("Planogram expects Drinks")).toBeInTheDocument();
+    expect(screen.getByText("Possibly misplaced")).toBeInTheDocument();
+    expect(screen.getByText("Looks like Household")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Review P1" }));
+    expect(screen.getByRole("combobox", { name: /Category you see/ })).toHaveValue("household");
   });
 });

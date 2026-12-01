@@ -5,16 +5,23 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
 
+from backend.inspection.planogram import available
 from backend.vision.facings import FacingDetector
 from backend.vision.media import MAX_BYTES
 
 Label = Literal["gap", "occupied", "unknown"]
 Action = Literal["accept", "reject", "correct"]
 Reason = Literal["confirmed", "glare", "occlusion", "shadow", "packaging", "geometry", "other"]
-ObservedCategory = Literal["pantry", "drinks", "other"]
-Sample = Literal["glare", "occlusion", "challenge-upper", "challenge-lower"]
+ObservedCategory = Literal["pantry", "drinks", "snacks", "household", "other"]
+Sample = Literal["glare", "occlusion", "challenge-upper", "challenge-lower", "shelf-vitamins", "shelf-chiller",
+                 "shelf-household", "shelf-drinks"]
+Detector = FacingDetector | Literal["owlv2-zero-shot"]
 Coordinate = Annotated[FiniteFloat, Field(ge=0, le=5000)]
 Encoded = Annotated[str, Field(min_length=4, max_length=4 * ((MAX_BYTES + 2) // 3))]
+
+
+def planogram_ids() -> set[str]:
+    return set(available())
 
 
 class Contract(BaseModel):
@@ -35,8 +42,8 @@ class Upload(Contract):
 
 
 class Submission(Contract):
-    planogram: Literal["demo-3-v1"] = "demo-3-v1"
-    detector: FacingDetector = "appearance-v1"
+    planogram: Annotated[str, Field(pattern=r"^[a-z0-9-]{3,40}$")] = "demo-3-v1"
+    detector: Detector = "appearance-v1"
     sample: Sample | None = None
     before: Upload | None = None
     after: Upload | None = None
@@ -44,6 +51,13 @@ class Submission(Contract):
 
     @model_validator(mode="after")
     def validate_sources(self) -> Self:
+        shelf = self.detector == "owlv2-zero-shot"
+        if shelf == (self.planogram == "demo-3-v1"):
+            raise ValueError("the fixture planogram goes with the facing scorers")
+        if shelf and self.planogram != "none" and self.planogram not in planogram_ids():
+            raise ValueError("unknown planogram")
+        if not shelf and self.sample and self.sample.startswith("shelf-"):
+            raise ValueError("photo samples need the product detector")
         if self.sample:
             if self.before or self.after:
                 raise ValueError("choose one source")

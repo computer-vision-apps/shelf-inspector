@@ -66,3 +66,12 @@ disallow_untyped_defs = false
 disallow_incomplete_defs = false
 disallow_untyped_calls = false
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
+
+# PyTorch and transformers APIs are only partly typed; the export tool may call their untyped methods.
+[[tool.mypy.overrides]]
+module = ["tools.export_models", "tools.train_detector"]
+disallow_untyped_calls = false

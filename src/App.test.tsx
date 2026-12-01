@@ -27,11 +27,11 @@ describe("App", () => {
   it("runs a sample inspection and shows findings, comparison controls and the evaluation", async () => {
     backend();
     render(<App/>);
-    expect(await screen.findByRole("heading", { name: "Detector evaluation" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "How well it works" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Run inspection" }));
     expect(await screen.findByRole("heading", { name: "Shelf inspection" })).toBeInTheDocument();
     expect(location.search).toContain(READY.id);
-    const table = screen.getByRole("table", { name: /Models score visual evidence/ });
+    const table = screen.getByRole("table", { name: /Each row is something the app thinks needs a look/ });
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     await userEvent.click(screen.getByRole("button", { name: "Review A1" }));
     expect(screen.getByRole("heading", { name: "Review A1" })).toBeInTheDocument();
@@ -58,6 +58,16 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
     expect(await screen.findByText("Inspection deleted.")).toBeInTheDocument();
     expect(location.search).toBe("");
+  });
+
+  it("shows the public-demo banner in demo mode", async () => {
+    stubFetch(
+      (url) => url === "/api/v1/catalog" ? json({ ...catalog, mode: "demo", retention_minutes: 30 }) : undefined,
+      (url) => url === "/api/v1/session" ? json(null, 204) : undefined,
+      (url) => url === API ? json([]) : undefined,
+    );
+    render(<App/>);
+    expect(await screen.findByRole("note")).toHaveTextContent(/public demo.*30 minutes/i);
   });
 
   it("offers a retry when an inspection cannot be loaded", async () => {

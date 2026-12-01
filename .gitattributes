@@ -5,3 +5,4 @@
 *.gif binary
 *.onnx binary
 *.npy binary
+*.npz binary

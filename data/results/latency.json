@@ -1,0 +1,30 @@
+{
+ "threads_8": {
+  "threads": 8,
+  "photos": 20,
+  "cpu": "AMD Ryzen 7 7840HS",
+  "date": "2026-12-01",
+  "fast": {
+   "p50": 4.02,
+   "p95": 4.45,
+   "mean_megapixels": 8.2
+  },
+  "accurate": {
+   "p50": 15.99,
+   "p95": 16.15,
+   "mean_megapixels": 8.2
+  }
+ },
+ "threads_2": {
+  "threads": 2,
+  "photos": 20,
+  "cpu": "AMD Ryzen 7 7840HS",
+  "date": "2026-12-01",
+  "fast": {
+   "p50": 9.64,
+   "p95": 9.86,
+   "mean_megapixels": 8.2
+  },
+  "accurate": "not measured: the run was stopped to free the CPU; the demo uses the fast profile"
+ }
+}
