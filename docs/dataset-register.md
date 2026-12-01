@@ -66,3 +66,15 @@ They were drafted by the coding agent and still need a human check; see the [ann
 
 [`models/manifest.json`](../models/manifest.json) records each exported file's SHA-256 and the largest difference
 from PyTorch on a fixed input. No Ultralytics code or weights are used.
+
+## Derived data in this repository
+
+| File | What it is | Made from | Licence |
+| --- | --- | --- | --- |
+| `data/gallery/crops-v1.json` | Product boxes on the Commons photos with a category each | Product detector output and region rules in `backend/evaluation/categories.py` (drafted by the coding agent; human check pending) | Follows each source photo |
+| `data/gallery/gallery-v1.npz` | 160 DINOv2 embeddings (40 per category) used by the app | Crops from the reference photos | Follows each source photo |
+| `data/gallery/heldout-v1.npz` | Embeddings of the tuning and test crops | Crops from the held-out photos | Follows each source photo |
+| `data/planograms/household-bay-demo.json` | A layout invented for the Tesco sample to show the feature | Written for this project | MIT |
+| `data/*-settings.json` | Detector, gap and matching settings chosen on tuning data | Evaluation tools | MIT |
+| `data/results/*.json` | Measured results | Evaluation tools; SKU-110K results contain numbers only, no images | MIT |
+| `docs/evidence/failures/*.jpg`, `docs/media/*` | Annotated screenshots and failure panels | Commons photos and app screenshots | Follows each source photo |

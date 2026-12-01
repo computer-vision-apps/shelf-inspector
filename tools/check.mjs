@@ -14,6 +14,7 @@ const gates = [
   ["python lint", ["run", "lint:py"]],
   ["python types", ["run", "types:py"]],
   ["python tests + coverage", ["run", "test:py"]],
+  ["docs links + wording", ["run", "docs:check"]],
   ["browser tests", ["run", "test:browser"]],
 ];
 const skipBrowser = process.argv.includes("--no-browser");

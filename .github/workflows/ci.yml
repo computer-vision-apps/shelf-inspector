@@ -53,6 +53,8 @@ jobs:
         run: npm run types:py
       - name: Python tests and coverage
         run: npm run test:py
+      - name: Documentation links and wording
+        run: npm run docs:check
       - name: Dependency audit (runtime web packages)
         run: npm audit --omit=dev --audit-level=high
 

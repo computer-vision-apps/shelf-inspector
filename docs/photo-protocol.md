@@ -6,7 +6,7 @@ shelves it has never seen. Aim for 20–40 photos.
 ## Where you may take them
 
 Only shelves you are allowed to photograph: your pantry, fridge, bookshelf, a garage shelf, or a shelf you stock
-yourself for the purpose. **Do not photograph shops** unless the owner has said yes in writing. No people, no
+yourself for the purpose. **Do not photograph shops** unless the shop's manager has agreed in writing. No people, no
 faces, no reflections of people in glass doors.
 
 ## What to vary
@@ -30,8 +30,8 @@ between the two shots.
 ## Camera settings
 
 - Normal photo mode, no zoom, no portrait mode, no filters.
-- JPEG or PNG. The app accepts up to 4 MB and 10 megapixels per photo; a phone's 12 MP photo needs resizing to
-  about 3,600 × 2,700 first, or use your phone's "medium" size.
+- JPEG or PNG, up to 25 MB. The browser shrinks photos to 2,400 px on the long side before sending them, so full
+  phone resolution is fine. For the evaluation, keep the originals in `.cache/owner-photos/`.
 - Turn off location tagging, or let the app strip it (it removes all metadata from previews).
 
 ## Splitting the photos

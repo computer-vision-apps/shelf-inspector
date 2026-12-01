@@ -17,10 +17,11 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "playwright test",
-    "lint:py": "node tools/run-python.mjs -m ruff check backend tools tests",
+    "lint:py": "node tools/run-python.mjs -m ruff check backend tools tests exercises",
     "types:py": "node tools/run-python.mjs -m mypy",
     "test:py": "node tools/run-python.mjs -m pytest --cov --cov-report=term",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "docs:check": "node tools/run-python.mjs -m tools.check_docs"
   },
   "dependencies": {
     "react": "19.3.1",
