@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "source": "Wikimedia Commons",
+  "selection": "Chosen 2026-11-30 from the categories 'Supermarket shelves' and 'Empty shelves during the COVID-19 pandemic': frontal shelf views with no identifiable people, licensed CC0, CC BY or CC BY-SA.",
+  "photos": [
+    {
+      "file": "tesco-easter-eggs.jpg",
+      "title": "File:Easter eggs but no toilet paper, Tesco, north London 7 March 2020.jpg",
+      "use": "gap-test",
+      "category": "snacks",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Easter_eggs_but_no_toilet_paper,_Tesco,_north_London_7_March_2020.jpg",
+      "author": "Philafrenzy",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "original_size": [
+        2642,
+        2850
+      ],
+      "target_width": 1483,
+      "sha256": "fdf67aeb59fcc54c13d80bc1234d6f0e4f8adbf8b26a32e0a24c141d1afaf4c8"
+    },
+    {
+      "file": "nj-jars.jpg",
+      "title": "File:2020-03-09 — Empty shelves NJ 11.jpg",
+      "use": "gap-test",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:2020-03-09_%E2%80%94_Empty_shelves_NJ_11.jpg",
+      "author": "Jedimentat44",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "original_size": [
+        3024,
+        4032
+      ],
+      "target_width": 1200,
+      "sha256": "a24e7213c7ee983d2e4eef4474a4d34d335632a4d67b5c030a28122b1518003d"
+    },
+    {
+      "file": "consum-pasta.jpg",
+      "title": "File:2020-03-14 Desabastiment a Consum Rafelbunyol per compra compulsiva pel COVID-19 07.jpg",
+      "use": "gap-test",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:2020-03-14_Desabastiment_a_Consum_Rafelbunyol_per_compra_compulsiva_pel_COVID-19_07.jpg",
+      "author": "Pacopac",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "original_size": [
+        4128,
+        3096
+      ],
+      "target_width": 1600,
+      "sha256": "5299407b5acdae039a4b20839e8bcac7f4a49487f34087b24e04332bd1e4154b"
+    },
+    {
+      "file": "bevorratung.jpg",
+      "title": "File:200313-Bevorratung-02.jpg",
+      "use": "gap-val",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:200313-Bevorratung-02.jpg",
+      "author": "BlueBreezeWiki",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "original_size": [
+        3000,
+        2000
+      ],
+      "target_width": 1600,
+      "sha256": "f69d594f5ba38abb6a9332cca1f7ead39d968e26729e3ac0d7c43e314c906ca1"
+    },
+    {
+      "file": "pekela-toilet-paper.jpg",
+      "title": "File:Nearly empty toilet paper shelves, Nieuwe Pekela (2020).jpg",
+      "use": "gap-test",
+      "category": "household",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Nearly_empty_toilet_paper_shelves,_Nieuwe_Pekela_(2020).jpg",
+      "author": "Donald Trung Quoc Don (Chữ Hán: 徵國單) - Wikimedia Commons - © CC BY-SA 4.0 International.(Want to use this image?)Original publication 📤: --Donald Trung 『徵國單』 (No Fake News 💬) (WikiProject Numismatics 💴) (Articles 📚) 14:27, 5 April 2020 (UTC)",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "original_size": [
+        4864,
+        2736
+      ],
+      "target_width": 1600,
+      "sha256": "632525014b0d91a4883d19158f11a09dcb32288c22b74791699d36e35e4be44c"
+    },
+    {
+      "file": "woking-bare-shelves.jpg",
+      "title": "File:Bare shelves at Sainsbury's in Woking, 16 March 2020 (11).jpg",
+      "use": "gap-test",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Bare_shelves_at_Sainsbury%27s_in_Woking,_16_March_2020_(11).jpg",
+      "author": "Owen Blacker",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "original_size": [
+        3456,
+        4608
+      ],
+      "target_width": 1200,
+      "sha256": "b902afdb9490c5f0a103ede71e524461d4fddea3f18ce8f3ca27730783aa30bc"
+    },
+    {
+      "file": "coke-shelves.jpg",
+      "title": "File:Empty Coke shelves (49665875596).jpg",
+      "use": "gap-val",
+      "category": "drinks",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Empty_Coke_shelves_(49665875596).jpg",
+      "author": "Dan Keck from Ohio",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "original_size": [
+        2160,
+        3840
+      ],
+      "target_width": 900,
+      "sha256": "9f77d436d83c340fdf9ea189b31c0f5460e1893be899d29de477c52efa5b0988"
+    },
+    {
+      "file": "london-drugs-toilet-paper.jpg",
+      "title": "File:Toilet paper shortage @ London Drugs (49673167233).jpg",
+      "use": "gap-test",
+      "category": "household",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Toilet_paper_shortage_@_London_Drugs_(49673167233).jpg",
+      "author": "GoToVan from Vancouver, Canada",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "original_size": [
+        5760,
+        3840
+      ],
+      "target_width": 1600,
+      "sha256": "293f98f67b619d72bb9b69e805711ce56bf440fecad9bf3d75f6fb71db7f5392"
+    },
+    {
+      "file": "energy-drinks.jpg",
+      "title": "File:Energydrinks.jpg",
+      "use": "reference",
+      "category": "drinks",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Energydrinks.jpg",
+      "author": "AlienFood",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "original_size": [
+        3922,
+        2749
+      ],
+      "target_width": 1600,
+      "sha256": "b0b3a183946cfae679d0883fb1e3535ad80615f3d5fae31c505329131173466a"
+    },
+    {
+      "file": "candy.jpg",
+      "title": "File:Candy products displayed in a supermarket.jpg",
+      "use": "reference",
+      "category": "snacks",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Candy_products_displayed_in_a_supermarket.jpg",
+      "author": "Nielsoncaetanosalmeron",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "original_size": [
+        6000,
+        4000
+      ],
+      "target_width": 1600,
+      "sha256": "f24f3eaae17b629bf421307231b4af3891f3777dad6842269646f4d085061c54"
+    },
+    {
+      "file": "spices.jpg",
+      "title": "File:Gewuerze 003 2024 08 07.jpg",
+      "use": "reference",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Gewuerze_003_2024_08_07.jpg",
+      "author": "Friedrich Haag",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "original_size": [
+        5472,
+        3266
+      ],
+      "target_width": 1600,
+      "sha256": "7dcabc3e7e3ca40e7e72289c1a653b47629222cc3286fa2ade349d239ce3c6ac"
+    },
+    {
+      "file": "honey.jpg",
+      "title": "File:Honey selection at supermarket.jpeg",
+      "use": "reference",
+      "category": "pantry",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Honey_selection_at_supermarket.jpeg",
+      "author": "User:culinary123",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "original_size": [
+        2048,
+        1536
+      ],
+      "target_width": 1600,
+      "sha256": "4589258a288cd0dcfb923fb3a358f25082bb84204c9f830e9bcea3dfdc86e24a"
+    }
+  ]
+}

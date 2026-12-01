@@ -149,7 +149,7 @@ Version 2 turns the synthetic three-facing demo into a tool for real shelf photo
 | Step | Done when | Status | How it was checked |
 | --- | --- | --- | --- |
 | Engineering baseline | TypeScript, ESLint (React Hooks, jsx-a11y), pytest, ruff, mypy, coverage gates, capability packages, CI workflow, `npm run check` | Done 2026-11-30 | See the check record below |
-| Real data | SKU-110K fetch with SHA-256, licensed shelf photos, annotation guide, frozen split | In progress | |
+| Real data | SKU-110K fetch with SHA-256, licensed shelf photos, annotation guide, frozen split | Done 2026-11-30 | SKU-110K hash pinned; 12 Commons photos hash-checked in tests; 40/120 val/test images frozen before tuning; 44 drafted gap labels (human check pending); Roboflow sets need your account |
 | Detection pipeline | Zero-shot detector (ONNX on CPU), tiling + NMS, shelf rows, gap candidates | Open | |
 | Planogram matching | Data-driven planogram, image embeddings, possibly-misplaced candidates | Open | |
 | Real evaluation | mAP@0.5, gap precision/recall, latency on a frozen real test split | Open | |
