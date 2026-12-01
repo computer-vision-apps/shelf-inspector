@@ -10,10 +10,10 @@ Verified on Windows 11 x64 with Python 3.13.15, Node 22.13.1 and Microsoft Edge.
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements.lock.txt
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements-dev.lock.txt
 npm.cmd ci
 npm.cmd run build
-.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8030 --no-proxy-headers --limit-concurrency 32 --no-access-log
+npm.cmd run serve
 ```
 
 Open [Shelf Inspector](http://127.0.0.1:8030/) in Edge. Stop the service with Ctrl+C. In a second terminal, confirm the process identity.
@@ -36,8 +36,7 @@ For owned photos, select **Authorized shelf photos**, select a before image and 
 ## Checks
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-npm.cmd run test:browser
+npm.cmd run check
 $env:SHELF_CPU_LABEL = 'AMD Ryzen 7 7840HS' # Set to your CPU model for a new report
 .\.venv\Scripts\python.exe -m tools.evaluate
 ```

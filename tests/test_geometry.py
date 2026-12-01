@@ -4,9 +4,10 @@ import unittest
 import cv2
 import numpy as np
 
-from backend.catalog import DATA, scene_manifest
-from backend.geometry import ROUND_TRIP_PX, map_points, rectify
-from backend.vision import inspect_baseline
+from backend.inspection.catalog import scene_manifest
+from backend.settings import DATA
+from backend.vision.facings import inspect_baseline
+from backend.vision.geometry import ROUND_TRIP_PX, map_points, rectify
 
 
 class FirstShelfTest(unittest.TestCase):

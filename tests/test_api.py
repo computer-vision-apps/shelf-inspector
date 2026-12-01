@@ -11,9 +11,10 @@ from pathlib import Path
 
 import uvicorn
 
-from backend.app import API, UPLOAD_LIMIT, create_app
-from backend.catalog import DATA, ROOT, scene_manifest
-from backend.store import PREVIEW_TTL, RECORD_TTL
+from backend.api.app import API, UPLOAD_LIMIT, create_app
+from backend.inspection.catalog import scene_manifest
+from backend.settings import DATA, ROOT
+from backend.store.store import PREVIEW_TTL, RECORD_TTL
 
 
 class LocalApiTest(unittest.TestCase):

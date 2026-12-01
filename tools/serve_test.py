@@ -4,8 +4,8 @@ import tempfile
 
 import uvicorn
 
-from backend.app import create_app
-from backend.catalog import ROOT
+from backend.api.app import create_app
+from backend.settings import ROOT
 
 
 def main():

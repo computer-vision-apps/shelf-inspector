@@ -5,8 +5,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from backend.geometry import CORNERS, projection, rectify
-from backend.media import MAX_BYTES, MediaError, decode, preview
+from backend.vision.geometry import CORNERS, projection, rectify
+from backend.vision.media import MAX_BYTES, MediaError, decode, preview
 
 
 def png(width, height):

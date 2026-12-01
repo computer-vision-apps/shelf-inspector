@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from time import time
 
-from backend.catalog import ROOT
-from backend.store import Store
+from backend.settings import ROOT
+from backend.store.store import MIGRATIONS, Store
 
 
 class MigrationTest(unittest.TestCase):
@@ -14,7 +14,7 @@ class MigrationTest(unittest.TestCase):
             store = Store(Path(temporary) / "legacy.sqlite3")
             token = "x" * 43
             with store.connect() as db:
-                db.executescript((ROOT / "backend" / "migration-v1.sql").read_text(encoding="utf-8"))
+                db.executescript((MIGRATIONS / "v1.sql").read_text(encoding="utf-8"))
                 db.execute("INSERT INTO inspection(id,owner,created,status) VALUES(?,?,?,'pending')",
                            ("legacy", store.owner_key(token), int(time())))
                 db.execute("INSERT INTO review_event VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

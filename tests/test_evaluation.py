@@ -1,8 +1,9 @@
 import json
 import unittest
 
-from backend.catalog import ROOT, scene_manifest
-from backend.vision import CLASSIFIER, inspect
+from backend.inspection.catalog import scene_manifest
+from backend.settings import ROOT
+from backend.vision.facings import CLASSIFIER, inspect
 from tools.evaluate import audit_split, evaluate
 from tools.metrics import polygon_iou
 from tools.train import load_fixture

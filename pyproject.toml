@@ -1,0 +1,68 @@
+[project]
+name = "shelf-inspector"
+version = "0.2.0"
+description = "Find possible empty spots and misplaced products in shelf photos, then review each finding."
+requires-python = ">=3.13"
+license = "MIT"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "exercises"]
+# Exercises are for you to solve; they are skipped unless you ask for them with `pytest -m exercise`.
+addopts = "--strict-markers -ra -m 'not exercise'"
+markers = [
+  "exercise: learning exercises with stub functions (run with -m exercise)",
+  "models: needs the ONNX models from `python -m tools.export_models`; skipped when they are missing",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["backend"]
+branch = true
+omit = ["backend/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["exercises/solutions_*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "PLR", "RUF", "S", "T20", "PT"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-positional-args = 4
+max-statements = 50
+max-branches = 12
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PT009", "PT027", "PLR0913", "PLR0917"]
+"exercises/**" = ["S"]
+"tools/**" = ["T20", "S603", "S607"]
+"notebooks/**" = ["T20"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["backend", "tools"]
+plugins = ["pydantic.mypy"]
+explicit_package_bases = true
+warn_unreachable = true
+
+# The synthetic-fixture scripts predate type checking. Their bodies are still checked; untyped signatures are allowed.
+[[tool.mypy.overrides]]
+module = ["tools.fixtures", "tools.evaluate", "tools.challenge", "tools.train", "tools.metrics", "tools.serve_test",
+          "tools.audit_python"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+check_untyped_defs = true

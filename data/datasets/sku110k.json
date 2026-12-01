@@ -1,0 +1,12 @@
+{
+  "id": "sku110k",
+  "title": "SKU-110K (fixed release)",
+  "source": "https://github.com/eg4000/SKU110K_CVPR19",
+  "url": "https://trax-geometry.s3.amazonaws.com/cvpr_challenge/SKU110K_fixed.tar.gz",
+  "bytes": 12196152718,
+  "sha256": null,
+  "sha256_note": "The publisher does not list a checksum. The first complete download fixes it here; later downloads must match.",
+  "license": "Academic and non-commercial use only, exclusively by the recipient. Do not redistribute images.",
+  "license_checked": "2026-11-30",
+  "annotation_columns": ["image_name", "x1", "y1", "x2", "y2", "class", "image_width", "image_height"]
+}

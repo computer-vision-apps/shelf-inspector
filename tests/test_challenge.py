@@ -2,8 +2,8 @@ import hashlib
 import json
 import unittest
 
-from backend.catalog import DATA
-from backend.vision import BASELINE, CLASSIFIER
+from backend.settings import DATA
+from backend.vision.facings import BASELINE, CLASSIFIER
 from tools.challenge import evaluate_challenge, fixture
 
 

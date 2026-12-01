@@ -5,9 +5,10 @@ import json
 import cv2
 import numpy as np
 
-from backend.catalog import DATA, PLANOGRAM, box_points, scene_manifest
-from backend.geometry import CORNERS, map_points, projection
-from backend.vision import BASELINE, CLASSIFIER
+from backend.inspection.catalog import PLANOGRAM, scene_manifest
+from backend.settings import DATA
+from backend.vision.facings import BASELINE, CLASSIFIER
+from backend.vision.geometry import CORNERS, box_points, map_points, projection
 from tools.evaluate import audit_split, measure
 from tools.fixtures import render_shelf
 from tools.train import load_fixture

@@ -2,7 +2,7 @@
 
 **CV‑03 · Local implementation and verification · November 27, 2026**
 
-[1. Scope and decisions](#1-scope-and-decisions) · [2. Data and geometry](#2-data-and-geometry) · [3. API and persistence](#3-api-and-persistence) · [4. Review workspace](#4-review-workspace) · [5. Model card and evaluation](#5-model-card-and-evaluation) · [6. Verification and handoff](#6-verification-and-handoff) · [7. Owner learning checkpoints](#7-owner-learning-checkpoints)
+[1. Scope and decisions](#1-scope-and-decisions) · [2. Data and geometry](#2-data-and-geometry) · [3. API and persistence](#3-api-and-persistence) · [4. Review workspace](#4-review-workspace) · [5. Model card and evaluation](#5-model-card-and-evaluation) · [6. Verification and handoff](#6-verification-and-handoff) · [7. Owner learning checkpoints](#7-owner-learning-checkpoints) · [8. Version 2 plan and progress](#8-version-2-plan-and-progress)
 
 Implementation follows the [project requirements](../../../portfolio_cv_backend_plan/projects/CV-03_SHELF.md), [computer vision extension](../../../portfolio_cv_backend_plan/02_CV_AGENT_EXTENSION.md), [assignment](../../Handoffs/CV-03_SHELF_PROMPT.md) and [governing instructions](../AGENTS.md). [README and local commands](../README.md).
 
@@ -29,12 +29,12 @@ flowchart LR
 
 | Module | Public contract and ownership | Dependencies |
 | --- | --- | --- |
-| [catalog and data](../backend/catalog.py) | Versioned synthetic manifest, stable planogram, expected category and facing IDs | Local JSON and PNG |
-| [media and geometry](../backend/media.py) | Decode, reorient, validate, mask and transform source pixels | Pillow, NumPy, OpenCV |
-| [vision and inspection](../backend/inspection.py) | Prepare frames, infer gap/occupied, mark uncertainty and build projections | Geometry, features and coefficient artifact |
-| [SQLite store](../backend/store.py) | Pending/ready/failed, owned reads, retention, export projection and correction events | SQLite, inspection comparison |
-| [HTTP boundary](../backend/app.py) | Session capability, admission, body validation, sanitized status and media delivery | FastAPI, store and inspection |
-| [React workspace](../src/main.jsx) | Intake, positioning, review, compare, reopen, preview and export | Same-origin API, bundled [content](../public/shelf-inspector.model.json) |
+| [catalog and data](../backend/inspection/catalog.py) | Versioned synthetic manifest, stable planogram, expected category and facing IDs | Local JSON and PNG |
+| [media and geometry](../backend/vision/media.py) | Decode, reorient, validate, mask and transform source pixels | Pillow, NumPy, OpenCV |
+| [vision and inspection](../backend/inspection/service.py) | Prepare frames, infer gap/occupied, mark uncertainty and build projections | Geometry, features and coefficient artifact |
+| [SQLite store](../backend/store/store.py) | Pending/ready/failed, owned reads, retention, export projection and correction events | SQLite, inspection comparison |
+| [HTTP boundary](../backend/api/app.py) | Session capability, admission, body validation, sanitized status and media delivery | FastAPI, store and inspection |
+| [React workspace](../src/App.tsx) | Intake, positioning, review, compare, reopen, preview and export | Same-origin API, bundled [content](../public/shelf-inspector.model.json) |
 | [Offline tools](../tools/evaluate.py) | Generator, model fit, split audit and measured case evidence | Same vision and geometry modules, original labels |
 
 ## 2. Data and geometry
@@ -43,7 +43,7 @@ The [dataset manifest](../data/scenes-v1.json) names 18 original procedural imag
 
 **Annotation guide.** Record `occupied` when a package occupies the facing and `gap` when the position has no package. Annotate the entire expected facing in source pixels, with corners clockwise from top left. Glare leaves the semantic label intact. The occlusion example places an obstruction in front of an empty facing, so the fixture retains the hidden truth from construction. A reviewer looking at a real obstruction can use `unknown`. The IDs on the shelf identify positions. `pantry` and `drinks` express expected categories. The separate [challenge manifest](../data/challenge-v1.json) records two row regions in one additional held-out tilted image. The same package style is used for both pantry and drink products, and the top row places a rice package in the drinks facing. The annotation records the visible package category separately from occupancy.
 
-The source coordinate system uses upright pixel centers after EXIF orientation. `geometry.py` maps the four source corner centers to corners of a 720 × 360 raster. The same matrix and its inverse map overlay points and are preserved in frame metadata. For images above 2 MP the canonical warp is rendered in three 120-row output strips. Decoding still loads the bounded source raster. Large-warp regression checks compare the strips with a full canonical warp. The fixture tolerance is 0.05 px for round-trip positions. Across 12 preserved facing vertices the measured maximum error was 1.27 × 10⁻¹³ px. The alignment test also checks a known source corner maps to its expected canonical corner.
+The source coordinate system uses upright pixel centers after EXIF orientation. `backend/vision/geometry.py` maps the four source corner centers to corners of a 720 × 360 raster. The same matrix and its inverse map overlay points and are preserved in frame metadata. For images above 2 MP the canonical warp is rendered in three 120-row output strips. Decoding still loads the bounded source raster. Large-warp regression checks compare the strips with a full canonical warp. The fixture tolerance is 0.05 px for round-trip positions. Across 12 preserved facing vertices the measured maximum error was 1.27 × 10⁻¹³ px. The alignment test also checks a known source corner maps to its expected canonical corner.
 
 ## 3. API and persistence
 
@@ -72,7 +72,7 @@ A streamed JSON envelope is limited to about 10.7 MiB and a 12-second read deadl
 | Metadata-free JPEG previews | Owned local SQLite rows | 24 hours. Mask removes areas outside the chosen shelf; pixels inside the ROI can still be sensitive |
 | Manifest, corners, model run, findings and reviews | Owned local SQLite records | 30 days. Startup and periodic purge. Explicit deletion cascades. Export downloads findings and excludes image bytes |
 
-SQLite schema version 2 applies [migration-v2.sql](../backend/migration-v2.sql) over [migration-v1.sql](../backend/migration-v1.sql). The upgrade adds a nullable observed category to review events. A real SQLite migration test preserved the existing prediction, review version and preview, and confirmed repeated initialization. It keeps capture, geometry and immutable prediction metadata in the report and stores previews and version events separately. The service uses `.local/shelf.sqlite3`. Tests use temporary repository-local databases. No environment file, remote storage, network egress from the app, billing, native release, queue service or shared-database rollout applies. The owner is responsible for local filesystem access and any copies of downloaded reports.
+SQLite schema version 2 applies [migrations/v2.sql](../backend/store/migrations/v2.sql) over [migrations/v1.sql](../backend/store/migrations/v1.sql). The upgrade adds a nullable observed category to review events. A real SQLite migration test preserved the existing prediction, review version and preview, and confirmed repeated initialization. It keeps capture, geometry and immutable prediction metadata in the report and stores previews and version events separately. The service uses `.local/shelf.sqlite3`. Tests use temporary repository-local databases. No environment file, remote storage, network egress from the app, billing, native release, queue service or shared-database rollout applies. The owner is responsible for local filesystem access and any copies of downloaded reports.
 
 ## 4. Review workspace
 
@@ -110,7 +110,7 @@ Measurements used Ryzen 7 7840HS, Windows 11, Python 3.13.15, OpenCV 4.13.0 and 
 | M0 | Scene-group isolation, label and provenance in [manifest](../data/scenes-v1.json) | 18 original fixture hashes, six training scenes, two validation scenes and nine test scenes. Shared renderer limits generalization |
 | M1 | Known warp, source overlay and glare failure in [geometry tests](../tests/test_geometry.py) | 0.05 px tolerance met. Brightness predicted both A1 and A2 as gaps in the first example |
 | M2 | Reproducible classical vs fitted comparison in [training](../tools/train.py) and [evaluation](../tools/evaluate.py) | CPU comparison, both a baseline and a classifier failure, synthetic-only results |
-| M3 | Versioned review, retained predictions, comparison and download in [API tests](../tests/test_api.py) and [Edge tests](../tests/browser/journey.spec.js) | Bounded corrupt/chunked input, session denial and one accepted concurrent edit. Reload preserved the corrected label |
+| M3 | Versioned review, retained predictions, comparison and download in [API tests](../tests/test_api.py) and [Edge tests](../tests/browser/journey.spec.ts) | Bounded corrupt/chunked input, session denial and one accepted concurrent edit. Reload preserved the corrected label |
 | M4 | Per-class scores, false alarms/misses, alignment, timing in [results](../data/evaluation-v1.json) | 27 held-out facings plus six supplemental facings on one two-row shelf, both detector latencies and scripted review timing. Human-time and field validation pending |
 | M5 | [Walkthrough](../README.md), screenshots, case study and owner exercises | Inspected screenshots and performed the local flow. Owner narration, teach-backs and sign-off pending |
 
@@ -120,9 +120,7 @@ For a fresh quality run after the README setup
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements-dev.lock.txt
-.\.venv\Scripts\python.exe -m ruff check backend tools tests
-.\.venv\Scripts\python.exe -m coverage run --branch --source=backend -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m coverage report -m
+npm.cmd run check
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m tools.audit_python
 npm.cmd audit --audit-level=moderate
@@ -138,7 +136,36 @@ All six require the owner's own explanation and evidence. Use the code and scree
 | --- | --- |
 | M0 · Ground truth and leakage | Find the two `glare` entries in the manifest. Explain why the occupied A1 label survives glare and why those captures stay in one split. Propose a new whole scene for evidence. |
 | M1 · Rectification versus scoring | In `test_geometry.py`, map A1 into the rectified raster, then back. Predict what would happen if two corners were swapped. Explain how you would distinguish an alignment error from the glare scoring error. |
-| M2 · Appearance cues and tradeoff | Trace the five features in `backend/vision.py` into the saved coefficients. Explain which cue distinguishes overexposure from plain packaging and why the same classifier still misses an occluded gap. |
+| M2 · Appearance cues and tradeoff | Trace the five features in `backend/vision/facings.py` into the saved coefficients. Explain which cue distinguishes overexposure from plain packaging and why the same classifier still misses an occluded gap. |
 | M3 · Review and conflict | Correct A1 and reload. Inspect the export for the original prediction and version 1 review. Explain why two writes with expected version 0 result in just one committed event. |
 | M4 · Metrics | Compute baseline gap recall and the classifier's false-alarm count from the per-facing rows. Explain what the pixel IoU measures. Use the two-row sample to explain why a category observation and a gap prediction answer different questions. Time your own A1 correction and record how it differs from the scripted timing. |
 | M5 · Narrated demo | Walk through the glare false alarm and occlusion miss. Explain the privacy boundary, why a different shelf layout needs calibration and what evidence you would require before using this with store photos. |
+
+## 8. Version 2 plan and progress
+
+Version 2 turns the synthetic three-facing demo into a tool for real shelf photos. Work happens on branch
+`v2/real-product`, started from `origin/main` at `7dfc4e5` on 2026-11-30.
+
+| Step | Done when | Status | How it was checked |
+| --- | --- | --- | --- |
+| Engineering baseline | TypeScript, ESLint (React Hooks, jsx-a11y), pytest, ruff, mypy, coverage gates, capability packages, CI workflow, `npm run check` | Done 2026-11-30 | See the check record below |
+| Real data | SKU-110K fetch with SHA-256, licensed shelf photos, annotation guide, frozen split | In progress | |
+| Detection pipeline | Zero-shot detector (ONNX on CPU), tiling + NMS, shelf rows, gap candidates | Open | |
+| Planogram matching | Data-driven planogram, image embeddings, possibly-misplaced candidates | Open | |
+| Real evaluation | mAP@0.5, gap precision/recall, latency on a frozen real test split | Open | |
+| Demo mode and container | `SHELF_MODE=demo`, Dockerfile, compose file, local smoke test | Open | |
+| Documentation and exercises | README, user guide, architecture rewrite, learning pages, `exercises/` | Open | |
+
+**Backend packages.** `backend/api` (HTTP boundary and routes), `backend/inspection` (commands, sample catalog,
+analysis and totals), `backend/vision` (geometry, media decoding, facing scorers), `backend/store` (SQLite and
+migrations). Imports flow api → inspection/store → vision; `backend/settings.py` holds shared paths.
+
+**Check record, 2026-11-30, Windows 11 x64, Python 3.13.15, Node 22.13.1, Edge.** ruff: no findings. mypy (strict
+for `backend/` and new tools; the legacy synthetic-fixture scripts in `tools/` allow untyped signatures): no
+issues in 24 files. pytest: 22 passed, backend branch coverage 97.36% (gate 90%). Vitest: 27 passed; statements
+91.55%, branches 87.26%, functions 91.44%, lines 93.37% (gates 90/85/90/90; branches sit below the 90% target until
+the review UI is rebuilt for real photos). ESLint and `tsc --noEmit`: no findings. Production build passed. Five Edge
+journeys with axe scans passed against the TypeScript build. `npm audit`: 0 vulnerabilities (after moving
+typescript-eslint to 8.74.0 for a moderate `minimatch` advisory). PyPI advisories for both locks: 0. The CI
+workflow has not run on GitHub yet (nothing is
+pushed).
