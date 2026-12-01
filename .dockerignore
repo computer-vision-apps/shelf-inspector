@@ -1,0 +1,26 @@
+# Only what the image build needs is sent to Docker. SKU-110K (.cache) and trained weights never are.
+**/node_modules
+**/__pycache__
+**/*.pyc
+.venv
+.cache
+.local
+.tmp
+dist
+coverage
+test-results
+playwright-report
+.git
+.github
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+docs
+notebooks
+tests
+exercises
+models/rtdetr*
+*.log
+.env
+.env.*

@@ -1,0 +1,26 @@
+# The public demo behind a reverse proxy. See docs/deploy.md.
+#   SHELF_PUBLIC_ORIGIN=https://shelf.example.org docker compose up -d --build
+# Without SHELF_PUBLIC_ORIGIN it serves http://localhost:8030 on this machine only (a local smoke test).
+services:
+  shelf-inspector:
+    build: .
+    image: shelf-inspector:local
+    environment:
+      SHELF_PUBLIC_ORIGIN: ${SHELF_PUBLIC_ORIGIN:-http://localhost:8030}
+      # The reverse proxy's address, so the per-visitor limit sees real client addresses (and nothing else is
+      # trusted to set X-Forwarded-For).
+      SHELF_TRUSTED_PROXIES: ${SHELF_TRUSTED_PROXIES:-127.0.0.1}
+    ports:
+      - "127.0.0.1:8030:8030"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cpus: 2
+    # Measured peak: 1.90 GiB for a 1,920 px photo with the planogram matcher (2026-12-01).
+    # 3 GB leaves room.
+    mem_limit: 3g
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
