@@ -31,16 +31,33 @@ between the two shots.
 
 - Normal photo mode, no zoom, no portrait mode, no filters.
 - JPEG or PNG, up to 25 MB. The browser shrinks photos to 2,400 px on the long side before sending them, so full
-  phone resolution is fine. For the evaluation, keep the originals in `.cache/owner-photos/`.
+  phone resolution is fine. For the evaluation, keep the originals in `.local/holdout/`.
 - Turn off location tagging, or let the app strip it (it removes all metadata from previews).
 
-## Splitting the photos
 
-Keep every photo of one physical shelf together. Put whole shelves, not single photos, into either the
-evaluation set or the reference set, so the test never sees a near-copy of a photo it learned from.
+## Freeze the photos before tuning
 
-1. Copy the photos to `.cache/owner-photos/<shelf-name>/` (this folder is not committed).
-2. Label gaps and products following the [annotation guide](annotation-guide.md), for example in
-   [CVAT](https://github.com/cvat-ai/cvat) or [Label Studio](https://github.com/HumanSignal/label-studio), and export
-   COCO JSON next to the photos.
-3. Record each shelf in `docs/dataset-register.md` with the date, place type and conditions.
+Reserve whole physical bays. A burst of photos or a return visit to the same shelf belongs in the same set.
+
+1. Keep the images under `.local/holdout/`. Remove EXIF and GPS and check for faces, plates, reflections and
+   financial details. Use the final JPEG or PNG the app will receive. Stay within 2,400 px on the long side
+   and 4 MiB so the browser can send the same bytes.
+2. Create a private `candidate.json` with `version: 1`, `frozen_on` (ISO date) and `captures` (array). Each
+   capture has `sha256`, `bay` (a code for the physical bay), `captured_on` (ISO date), `source` (how you got the
+   photo) and `rights` (the authorized uses). For placement, also include `layout_id` and `layout_sha256` for
+   the exact `<layout_id>.json`.
+3. Keep the entire bay out of gallery building and tuning. Check for near-duplicates yourself. The freeze
+   command rejects exact matches with registered Commons and synthetic scene hashes and verifies layout files.
+   Preserve the frozen manifest and record the code revision and settings hashes before any prediction.
+4. Give the photos to a second reviewer without the predictions. Ask them to mark gaps, ignore regions and
+   observed placements as described in the [annotation guide](annotation-guide.md). Keep the exploratory
+   report intact and publish future scores only after the independent labels exist.
+
+Example using synthetic inputs:
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.placement_holdout freeze .local/holdout/candidate.json --output .local/holdout/frozen.json --layouts data/planograms
+```
+
+For a gap-only set, omit both layout fields and `--layouts`. The currently registered Commons photos have
+already been used. The new split awaits consented photos.

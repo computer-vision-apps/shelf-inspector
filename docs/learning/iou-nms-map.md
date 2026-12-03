@@ -12,8 +12,8 @@ Worked example. Box A is `(0, 0, 10, 10)`, box B is `(5, 0, 15, 10)`.
 - Union: 100 + 100 − 50 = **150**.
 - IoU = 50 / 150 = **0.33**.
 
-A detection "finds" a labelled product when its IoU with that product is at least 0.5. At 0.5 the two boxes must
-share most of their area: a box shifted by a third of its width already fails.
+A detection matches a labelled product at IoU ≥ 0.5. Shift a 12 × 10 box sideways by 4 pixels and the overlap
+is 80 pixels² while the union is 160 pixels². The IoU is exactly 0.5, so the boxes match. A larger shift fails.
 
 Code: [`iou_matrix` in backend/vision/boxes.py](../../backend/vision/boxes.py) computes every pair at once.
 

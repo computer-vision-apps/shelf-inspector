@@ -16,7 +16,7 @@ Products standing on one shelf share their **bottom edge**, even when a tall bot
 [`cluster_rows`](../../backend/vision/rows.py) sorts boxes by bottom edge and starts a new row when the next box's
 bottom is more than half a typical product height away. On the vitamin-shelf sample, grouping by box *centre*
 split six shelves into 15 rows; grouping by bottom edge was chosen on the validation photos (F1 0.71 → 0.77 for
-the one-pass profile).
+the one-pass setting).
 
 ## From rows to gaps
 
@@ -29,7 +29,7 @@ Within a row, sort the boxes left to right and look at the spaces between them
   min(1, 2.0 / (2 × 2)) = **0.5**.
 
 The settings chosen on the two validation photos are `k = 2`, rows that run the full width of the photo (so a bare
-stretch at either end counts) and, for the one-pass profile, at least 3 products per row.
+stretch at either end counts) and, for the one-pass setting, at least 3 products per row.
 
 Then each space is checked for reasons to doubt it: clipped highlights (**glare**), lots of edges (**occluded**:
 something is there that was not boxed), weak neighbouring detections (**low-confidence**), or support from the

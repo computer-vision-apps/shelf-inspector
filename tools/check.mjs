@@ -28,5 +28,5 @@ const results = gates.map(([name, args]) => {
 
 console.log("\nSummary");
 for (const [name, status] of results) console.log(`${status.padEnd(5)} ${name}`);
-console.log("Not run by this script: the model evaluation (npm run evaluate) and the container smoke test.");
+console.log("Run model-backed browser journeys, evaluation replays and the container smoke test separately.");
 process.exit(results.every(([, status]) => status !== "FAIL") ? 0 : 1);

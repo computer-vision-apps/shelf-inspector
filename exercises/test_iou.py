@@ -14,6 +14,10 @@ def test_half_overlap():
     assert iou((0, 0, 10, 10), (5, 0, 15, 10)) == pytest.approx(1 / 3)
 
 
+def test_one_third_shift_meets_the_inclusive_match_threshold():
+    assert iou((0, 0, 12, 10), (4, 0, 16, 10)) == 0.5
+
+
 def test_touching_and_separate_boxes_do_not_overlap():
     assert iou((0, 0, 10, 10), (10, 0, 20, 10)) == 0.0
     assert iou((0, 0, 10, 10), (50, 50, 60, 60)) == 0.0

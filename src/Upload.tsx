@@ -1,4 +1,4 @@
-import { type ChangeEvent, type MouseEvent, useEffect, useMemo, useState } from "react";
+import { type ChangeEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { RequestError } from "./api";
 import { t } from "./content";
 import type { Point, Role, UploadPayload } from "./types";
@@ -60,6 +60,7 @@ export function Upload({ side, photo, onChange }: UploadProps) {
   const [size, setSize] = useState<[number, number] | null>(null);
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState(0);
+  const fileInput = useRef<HTMLInputElement>(null);
   const roleText = t("role." + side);
   const url = useMemo(() => photo.file ? URL.createObjectURL(photo.file) : "", [photo.file]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
@@ -96,7 +97,7 @@ export function Upload({ side, photo, onChange }: UploadProps) {
   const ready = size && photo.points.length === 4;
   return <section className="upload">
     <label>{side === "after" ? t("source.optional") : t("source.photo", { role: roleText })}
-      <input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={choose}/>
+      <input ref={fileInput} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={choose}/>
     </label>
     {error && <p role="alert">{error}</p>}
     {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
@@ -105,7 +106,11 @@ export function Upload({ side, photo, onChange }: UploadProps) {
         const { naturalWidth, naturalHeight } = event.currentTarget;
         setSize([naturalWidth, naturalHeight]);
         resetCorners(naturalWidth, naturalHeight);
-      }} onError={() => setError(t("source.invalidFile"))}/>
+      }} onError={() => {
+        if (fileInput.current) fileInput.current.value = "";
+        setError(t("source.invalidFile"));
+        onChange(clearPhoto());
+      }}/>
       {ready && <CornerMarks points={photo.points} size={size} cursor={cursor}/>}
     </div>}
     {size && <>

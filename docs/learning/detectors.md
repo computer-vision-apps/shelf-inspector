@@ -39,7 +39,7 @@ A **fine-tuned** detector learns from labelled shelves. Published SKU-110K detec
 above zero-shot, but training needs a GPU and the dataset's licence limits what you can do with the result: a model
 trained on SKU-110K is for your own academic, non-commercial use and must not be shipped in the public demo. The
 [training notebook](../../notebooks/train_rtdetr_sku110k.ipynb) is ready for a free Kaggle or Colab GPU; until it
-has run, the trained path is "pending owner-run training".
+has run, training and accuracy measurements are pending.
 
 ## Try it
 

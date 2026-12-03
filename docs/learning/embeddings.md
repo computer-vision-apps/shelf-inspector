@@ -20,8 +20,7 @@ The app scales every embedding to length 1 first, so a plain dot product is the 
 
 ## Matching a crop to a category
 
-The reference gallery holds 40 crops per category (drinks, snacks, pantry, household) from photos that are not used
-for testing. A crop's score for a category is the **mean of its 3 highest similarities** to that category's
+The reference gallery holds 40 crops per category (drinks, snacks, pantry, household) from sample photos. One of those photos also supplied crops for the constructed comparison. A crop's score for a category is the **mean of its 3 highest similarities** to that category's
 references ([`backend/vision/matching.py`](../../backend/vision/matching.py)); averaging a few neighbours is less
 fragile than trusting one.
 
@@ -31,9 +30,9 @@ validation crops to keep false flags at or below 10 %.
 
 ## How well it works here
 
-On 130 held-out crops, the best category was right only **37 %** of the time (pantry: 26 %). The pantry references
+On 130 comparison crops, the best category agreed with the program label **37 %** of the time (pantry: 26 %). The pantry references
 are spices and honey; the test pantry items are pasta bags. "Pantry" is too broad a category for 40 references
-from two photos. With the app's margin, 80 % of flags were right but only 22 % of misplaced products were flagged
+from two photos. With the app's margin, 28 of 35 flags were right and 28 of 130 constructed mismatches were flagged
 ([evaluation](../evaluation.md)). Useful matching needs reference photos of the store's own products, taken the way
 the store's shelves will be photographed.
 

@@ -1,10 +1,6 @@
-"""Check that the ONNX files in models/ match models/manifest.json (run while building the container image).
+"""Verify the three files in an exported ONNX bundle against its manifest."""
 
-    python tools/verify_models.py
-
-Exits with status 1 and names the file if a model is missing or its SHA-256 differs from the manifest.
-"""
-
+import argparse
 import hashlib
 import json
 import sys
@@ -14,10 +10,17 @@ MODELS = Path(__file__).resolve().parents[1] / "models"
 
 
 def main() -> int:
-    manifest = json.loads((MODELS / "manifest.json").read_text(encoding="utf-8"))
-    entries = [manifest["owlv2"], manifest["dinov2"], manifest["owlv2"]["queries"]]
-    for entry in entries:
-        path = MODELS / entry["file"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, nargs="?", default=MODELS)
+    folder = parser.parse_args().directory
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    entries = {"owlv2-image.onnx": manifest["owlv2"], "dinov2-small.onnx": manifest["dinov2"],
+               "owlv2-queries.json": manifest["owlv2"]["queries"]}
+    for name, entry in entries.items():
+        path = folder / name
+        if entry["file"] != name or ("bytes" in entry and path.is_file() and entry["bytes"] != path.stat().st_size):
+            print(f"{name}: filename or size does not match the bundle", file=sys.stderr)
+            return 1
         if not path.is_file():
             print(f"missing {path.name}: run `python -m tools.export_models` first", file=sys.stderr)
             return 1
@@ -26,7 +29,7 @@ def main() -> int:
             while chunk := handle.read(1 << 20):
                 digest.update(chunk)
         if digest.hexdigest() != entry["sha256"]:
-            print(f"{path.name}: SHA-256 does not match models/manifest.json", file=sys.stderr)
+            print(f"{path.name}: SHA-256 does not match the bundle manifest", file=sys.stderr)
             return 1
         print(f"ok {path.name}")
     return 0

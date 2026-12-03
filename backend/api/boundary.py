@@ -18,7 +18,7 @@ TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
 def allowed(request: Request, config: ServiceConfig | None = None) -> bool:
-    """Same-origin requests only. Locally: a loopback Host and peer. In the demo: the configured public origin."""
+    """Accept same-origin requests from this computer or the configured demo origin."""
     hosts = request.headers.getlist("host")
     origins = request.headers.getlist("origin")
     sites = request.headers.getlist("sec-fetch-site")

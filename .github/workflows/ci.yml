@@ -37,7 +37,7 @@ jobs:
       - name: Install Python dependencies (hash-checked)
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install --require-hashes -r backend/requirements-dev.lock.txt
+          .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r backend/requirements-dev.lock.txt
 
       - name: Web lint
         run: npm run lint
@@ -61,7 +61,6 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: verify
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,9 +79,9 @@ jobs:
       - name: Install Python dependencies (hash-checked)
         run: |
           python -m venv .venv
-          .venv/bin/python -m pip install --require-hashes -r backend/requirements-dev.lock.txt
+          .venv/bin/python -m pip install --only-binary=:all: --require-hashes -r backend/requirements-dev.lock.txt
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --no-shell chromium
       - name: Build the web app
         run: npm run build
       - name: Browser journeys and accessibility scans

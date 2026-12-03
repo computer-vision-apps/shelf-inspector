@@ -1,6 +1,7 @@
 {
- "dataset": "8 Wikimedia Commons photos (6 test, 2 tuning), commons-gaps-v1",
- "labels": "drafted by the coding agent; human check pending",
+ "dataset": "8 Wikimedia Commons photos (6 exploratory, 2 tuning), commons-gaps-v1",
+ "labels": "draft gap boxes; independent check pending",
+ "scope": "Exploratory. Inspection of nj-jars.jpg prompted the bottom-edge row grouping.",
  "test_photos": 6,
  "matching": "centre-in-gap (main) and IoU >= 0.3 one-to-one; ignore regions dropped",
  "methods": {

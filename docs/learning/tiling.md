@@ -37,8 +37,8 @@ the whole one by less than 0.5 IoU, so NMS would keep both. The fix: drop boxes 
 ## Is it worth it?
 
 On the validation photos, 2 × 2 tiles raise AP@0.5 from 0.473 to 0.513 for 4.4 times the time per photo. For
-*gaps* the extra detail did not help: on the gap test photos the one-pass profile had the better F1 (see the
-[evaluation](../evaluation.md)). The app's "accurate" profile uses tiles; the public demo uses one pass.
+*gaps* the extra detail did not help: on the exploratory gap photos the one-pass setting had the better F1 (see the
+[evaluation](../evaluation.md)). The app's tiled setting uses a 2 × 2 grid; the public demo uses one pass.
 
 ## Try it
 

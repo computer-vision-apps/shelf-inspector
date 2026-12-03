@@ -27,7 +27,7 @@ aisle or restock.
 4. Tick **I have permission to use these photos.**
 5. Keep **Detector** on **Product detector (OWLv2, zero-shot)** and select **Run inspection**.
 
-**What you see.** The status line says the check is running; with the product detector it takes about 5–60 seconds.
+**What you see.** The status line says the check is running; with the product detector it can take tens of seconds on a CPU.
 Then the inspection opens below.
 
 ![The Choose a shelf card with a real photo selected](media/setup.png)
@@ -62,8 +62,8 @@ line gives the share of blown-out highlights and deep shadow, two common causes 
 
 ![A real shelf with detected products and gap outlines](media/overlay.png)
 
-**How it works.** The detector looks at the photo in one pass (or in 2 × 2 overlapping tiles in the accurate
-profile) and returns boxes in photo pixels ([`backend/vision/products.py`](../backend/vision/products.py),
+**How it works.** The detector looks at the photo in one pass (or in 2 × 2 overlapping tiles in the tiled
+setting) and returns boxes in photo pixels ([`backend/vision/products.py`](../backend/vision/products.py),
 [`tiling.py`](../backend/vision/tiling.py)). If you straightened a region, each outline is mapped back to the
 original photo with the inverse of the straightening transform.
 
@@ -159,9 +159,8 @@ mean of its three closest reference crops in that category; if another category 
 [`data/planograms/`](../data/planograms).
 
 **Limits.** The reference crops cover four broad categories (drinks, snacks, pantry, household) from a few photos.
-On held-out crops the app chose the right category only 37 % of the time; at its quiet setting 80 % of its flags
-were right but it caught only 22 % of misplaced items. The demo layout is invented to show the feature. Useful
-results need reference photos of your own products.
+The comparison swapped expected categories on crops, and the sample layout is invented. The
+[placement results](evaluation.md#constructed-placement-mismatches) describe that comparison.
 
 ## Before and after
 
@@ -214,7 +213,7 @@ the detected products, and the per-photo totals. It contains no image data.
 **How to use it.**
 
 1. Open **Saved inspections** at the bottom of the page and select an inspection.
-2. To remove the open inspection, select **Delete inspection**, then **Confirm deletion**.
+2. To remove the open inspection, select **Delete inspection**, then **Confirm deletion**. Choose **Cancel** to keep it.
 
 **What you see.** Each saved inspection with its date, a short id and its status.
 
@@ -246,4 +245,4 @@ as synthetic.
 [evaluation page](evaluation.md) explains each one.
 
 **Limits.** The real-shelf numbers come from one public dataset of well-stocked store shelves; your shelves may
-differ. The panel shows the profile the app is running.
+differ. The panel shows results for the detector setting the app uses.

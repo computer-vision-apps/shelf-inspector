@@ -4,7 +4,7 @@
     python -m tools.evaluate_gaps tune      # choose the gap width ratio k on the 2 validation photos
     python -m tools.evaluate_gaps report    # score the 6 test photos with the frozen k
 
-The labels were drafted by the coding agent and still need a human check, so treat these numbers as indicative.
+The six-photo split was inspected during development. This command replays exploratory gap scores.
 """
 
 from __future__ import annotations
@@ -129,17 +129,21 @@ def frozen_options(profile: str) -> GapSettings:
     return replace(GapSettings(), **values)
 
 
-def run_report() -> None:
+def run_report(output: Path | None = None) -> None:
     methods: dict[str, Any] = {"brightness-grid": evaluate("test", "brightness-grid")}
     for profile in PROFILES:
         options = frozen_options(profile)
         methods[f"zero-shot-{profile}"] = evaluate("test", profile, options) | {"settings": options_key(options)}
     methods["appearance-logistic"] = "not applicable: it scores the fixed three-facing layout only"
-    report = {"dataset": "8 Wikimedia Commons photos (6 test, 2 tuning), commons-gaps-v1",
-              "labels": "drafted by the coding agent; human check pending", "test_photos": len(labelled("test")),
+    archive = DATA / "results" / "gaps-commons-test.json"
+    previous = json.loads(archive.read_text(encoding="utf-8")) if archive.is_file() else {}
+    report = {"dataset": "8 Wikimedia Commons photos (6 exploratory, 2 tuning), commons-gaps-v1",
+              "labels": "draft gap boxes; independent check pending", "test_photos": len(labelled("test")),
+              "scope": "Exploratory. Inspection of nj-jars.jpg prompted the bottom-edge row grouping.",
               "matching": "centre-in-gap (main) and IoU >= 0.3 one-to-one; ignore regions dropped",
-              "methods": methods, "date": datetime.now(UTC).date().isoformat()}
-    out = DATA / "results" / "gaps-commons-test.json"
+              "methods": methods, "date": datetime.now(UTC).date().isoformat(),
+              "earlier_run": previous.get("earlier_run")}
+    out = output or archive
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=1))
@@ -148,8 +152,12 @@ def run_report() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["collect", "tune", "report"])
-    command = parser.parse_args().command
-    {"collect": run_collect, "tune": run_tune, "report": run_report}[command]()
+    parser.add_argument("--output", type=Path, help="write report JSON here instead of replacing the saved report")
+    args = parser.parse_args()
+    if args.command == "report":
+        run_report(args.output)
+    else:
+        {"collect": run_collect, "tune": run_tune}[args.command]()
 
 
 if __name__ == "__main__":

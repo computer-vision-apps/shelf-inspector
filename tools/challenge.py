@@ -38,7 +38,9 @@ def fixture():
                   "source_polygon": map_points(box_points(facing["box"]), camera @ transform).round(6).tolist()}
                  for facing, label, product in zip(PLANOGRAM["facings"], labels, products, strict=True)]
         scenes.append({"id": row, "scene": "challenge-two-row", "split": "test", "condition": "similar-packages",
-                       "width": CANVAS[0], "height": CANVAS[1], "corners": map_points(corners, camera).tolist(),
+                       "width": CANVAS[0], "height": CANVAS[1],
+                       # Store the same subpixel precision as the ground-truth polygons.
+                       "corners": map_points(corners, camera).round(6).tolist(),
                        "path": "fixtures/challenge-two-row.png", "truth": truth})
     frame = cv2.warpPerspective(shelf, camera, CANVAS, borderValue=(24, 26, 31))
     ok, encoded = cv2.imencode(".png", frame, [cv2.IMWRITE_PNG_COMPRESSION, 9])

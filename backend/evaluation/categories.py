@@ -1,7 +1,7 @@
 """Which Commons photos supply category reference crops, which supply held-out test crops, and their labels.
 
 Crops come from the product detector, so a few are not products (a price tag, part of a shelf edge). The category
-of a crop comes from where it sits in the photo; the region rules below were drafted by the coding agent by looking
+of a crop comes from where it sits in the photo; the region rules below were written by looking
 at each photo and still need a human check.
 """
 

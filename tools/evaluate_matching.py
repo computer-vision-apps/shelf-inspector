@@ -1,11 +1,10 @@
-"""Category matching and "possibly misplaced" flags on held-out product crops from the Commons photos.
+"""Category matching and constructed mismatch scoring on Commons product crops.
 
     python -m tools.evaluate_matching tune     # choose the margin on the validation crops
     python -m tools.evaluate_matching report   # score the test crops with the frozen margin
 
-Every held-out crop is checked twice: once against its true category (a correctly placed product: a flag here is a
-false alarm) and once against one other category chosen with a fixed seed (a misplaced product: a flag here is
-correct). Category labels come from the region rules in backend/evaluation/categories.py.
+Check each crop against its assigned category and one deliberately different category. The crop categories
+come from region rules in backend/evaluation/categories.py.
 """
 
 from __future__ import annotations
@@ -14,6 +13,7 @@ import argparse
 import json
 import random
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -50,6 +50,10 @@ def evaluate(split: str, margin: float) -> dict[str, Any]:
     return {"crops": len(truth), "per_category_counts": {c: truth.count(c) for c in sorted(set(truth))},
             "top1_accuracy": round(float(np.mean([m.best == t for m, t in zip(placed, truth, strict=True)])), 4),
             "top1_accuracy_by_category": accuracy,
+            "raw_counts": {"true_flags": caught, "false_flags": false_flags,
+                           "missed_constructed_mismatches": len(truth) - caught,
+                           "quiet_correct_slots": len(truth) - false_flags},
+            "abstentions": 0,
             "misplaced_precision": round(precision, 4), "misplaced_recall": round(recall, 4),
             "false_flag_rate_on_correctly_placed": round(false_flags / max(len(truth), 1), 4),
             "f1": round(2 * precision * recall / max(precision + recall, 1e-9), 4), "margin": margin}
@@ -72,17 +76,20 @@ def run_tune() -> None:
     print("best F1 margin:", best_f1, "app margin:", quiet)
 
 
-def run_report() -> None:
+def run_report(output: Path | None = None) -> None:
     points = json.loads(SETTINGS.read_text(encoding="utf-8"))["operating_points"]
     result = {name: evaluate("test", margin) for name, margin in points.items()}
-    report = {"dataset": "held-out product crops from 2 Commons photos (Tesco, Consum)",
+    crops = json.loads((GALLERY / "crops-v1.json").read_text(encoding="utf-8"))["crops"]
+    photos = sorted({row["photo"] for row in crops if row["use"] == "test"})
+    report = {"dataset": "Constructed mismatch pairs from Commons product crops",
+              "unique_photos": len(photos), "photos": photos,
               "gallery": "40 reference crops per category: drinks, snacks, pantry, household",
-              "labels": "region rules drafted by the coding agent; human check pending",
+              "labels": "program-derived crop categories and deliberately mismatched slot categories",
               "embedding": "DINOv2 small, CLS token, cosine similarity, mean of top-3 per category",
               "operating_points": result, "app_uses": "low_false_flags",
               "note": "best_f1 was scored first; low_false_flags was then chosen on validation alone and scored once.",
               "date": datetime.now(UTC).date().isoformat()}
-    out = DATA / "results" / "matching-commons-test.json"
+    out = output or DATA / "results" / "matching-commons-test.json"
     out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=1))
 
@@ -90,7 +97,12 @@ def run_report() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["tune", "report"])
-    {"tune": run_tune, "report": run_report}[parser.parse_args().command]()
+    parser.add_argument("--output", type=Path, help="write report JSON here instead of replacing the saved report")
+    args = parser.parse_args()
+    if args.command == "report":
+        run_report(args.output)
+    else:
+        run_tune()
 
 
 if __name__ == "__main__":

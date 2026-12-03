@@ -42,7 +42,7 @@ The original three-facing synthetic shelf and its two pixel-statistics scorers s
 | `backend/api` | HTTP boundary (Host/Origin checks, cookie session, bounded JSON reads), routes, admission and per-visitor limits | [`app.py`](../backend/api/app.py), [`boundary.py`](../backend/api/boundary.py), [`limits.py`](../backend/api/limits.py) |
 | `backend/inspection` | Commands, samples, planograms, the real-photo analysis and the facing analysis, totals and comparisons | [`service.py`](../backend/inspection/service.py), [`shelf.py`](../backend/inspection/shelf.py), [`planogram.py`](../backend/inspection/planogram.py), [`contracts.py`](../backend/inspection/contracts.py) |
 | `backend/vision` | Pixel work: decoding and previews, geometry, tiling, OWLv2, product selection, rows, gaps, embeddings, matching, the legacy facing scorers | [`owlv2.py`](../backend/vision/owlv2.py), [`products.py`](../backend/vision/products.py), [`tiling.py`](../backend/vision/tiling.py), [`rows.py`](../backend/vision/rows.py), [`gaps.py`](../backend/vision/gaps.py), [`matching.py`](../backend/vision/matching.py) |
-| `backend/store` | SQLite schema, migrations, owner-scoped reads, append-only review events, retention | [`store.py`](../backend/store/store.py), [`migrations/`](../backend/store/migrations) |
+| `backend/store` | SQLite schema, migrations, session-scoped reads, append-only review events, retention | [`store.py`](../backend/store/store.py), [`migrations/`](../backend/store/migrations) |
 | `backend/evaluation` | Offline only: datasets, frozen subsets, metrics, gap scoring, crop labels | [`metrics.py`](../backend/evaluation/metrics.py), [`gaps.py`](../backend/evaluation/gaps.py) |
 | `src/` | React + TypeScript review UI; text from [`public/shelf-inspector.model.json`](../public/shelf-inspector.model.json) | [`App.tsx`](../src/App.tsx), [`Workspace.tsx`](../src/Workspace.tsx), [`Findings.tsx`](../src/Findings.tsx) |
 | `tools/` | Downloads, model export, training, evaluation, failure gallery, locks, checks | see the [README](../README.md#project-layout) |
@@ -76,20 +76,22 @@ missing models `503`, analysis error or time limit → the inspection becomes `f
 ## API
 
 All routes are same-origin; the session is an HttpOnly, SameSite=Strict cookie that only stores a random token
-(the database keeps its SHA-256). Every inspection route is scoped to that owner; another session gets `404`.
+(the database keeps its SHA-256). Each inspection belongs to one browser session. A different session gets `404`.
 
-| Method and path | Purpose |
+| Method and path | Example outcome |
 | --- | --- |
-| `GET /health/live` | Liveness: `{"project": "shelf-inspector", "status": "ok", "mode": "local"}` |
-| `GET /api/v1/session` | Issue the session cookie (`204`) |
-| `GET /api/v1/catalog` | Planograms, measured results, whether the models are installed, mode and retention |
-| `POST /api/v1/shelf-inspections` | Start an inspection (`202`, `Location` header) |
-| `GET /api/v1/shelf-inspections` | Your inspections, newest first |
-| `GET /api/v1/shelf-inspections/{id}` | Status, then the report with reviews merged |
-| `PATCH /api/v1/shelf-inspections/{id}/findings/{findingId}` | Record a review decision |
-| `GET /api/v1/shelf-inspections/{id}/preview/{before\|after}/{source\|rectified}` | Preview JPEG (`410` once expired) |
-| `GET /api/v1/shelf-inspections/{id}/export` | Download the report (`shelf-findings.json`) |
-| `DELETE /api/v1/shelf-inspections/{id}` | Delete now (`204`) |
+| `GET /health/live` | `200 {"project":"shelf-inspector","status":"ok","mode":"local"}` |
+| `GET /api/v1/session` | `204` with `Set-Cookie: cv03_shelf_owner=…` |
+| `GET /api/v1/catalog` | `200` with fields including `{"models_available":true,"mode":"local","retention_minutes":43200}` |
+| `POST /api/v1/shelf-inspections` | `202` and `Location: /api/v1/shelf-inspections/{id}`, sample request below |
+| `GET /api/v1/shelf-inspections` | `200 []` in a new browser. Saved entries include `id`, detector and status |
+| `GET /api/v1/shelf-inspections/{id}` | `200 {"id":"…","status":"pending"}` while running, then a ready report |
+| `PATCH /api/v1/shelf-inspections/{id}/findings/{findingId}` | `200` with the updated report. A stale version returns `409 {"code":"review-conflict"}` |
+| `GET /api/v1/shelf-inspections/{id}/preview/before/source` | `200 image/jpeg`. The other valid parts are `after` and `rectified`. An expired preview returns `410` |
+| `GET /api/v1/shelf-inspections/{id}/export` | `200` with the report JSON attached as `shelf-findings.json` |
+| `DELETE /api/v1/shelf-inspections/{id}` | `204`. A later read returns `404 {"code":"not-found"}` |
+| `GET /` and `GET /assets/{file}` | Built HTML and its hashed static assets |
+| `GET /shelf-inspector.model.json` | `200` with the content model and its locale messages |
 
 Start a sample with the product detector and the demo layout:
 
@@ -149,16 +151,15 @@ Planograms are JSON files in [`data/planograms/`](../data/planograms): rows from
 
 ## Decisions
 
-**ADR 1 · Zero-shot OWLv2 on the CPU through ONNX.** *Context:* the app must work on real shelves with no labelled
-shelf data of our own and no GPU. *Decision:* use OWLv2 base (Apache-2.0) and export only its image path to ONNX;
+**ADR 1 · Zero-shot OWLv2 on the CPU through ONNX.** *Context:* the app must work on real shelves on CPU with the supplied model weights. *Decision:* use OWLv2 base (Apache-2.0) and export only its image path to ONNX;
 encode the text prompts once and store their embeddings. *Alternatives:* Grounding DINO (similar licence, harder
 export, 900-query limit); YOLO-family detectors from Ultralytics (AGPL-3.0, not allowed without approval); running
 PyTorch in the container (≈1 GB more). *Consequences:* the container has no PyTorch; prompts change only by
 re-exporting; the export is checked against PyTorch on a fixed input (largest box difference 9e-5).
 
-**ADR 2 · Two detector profiles.** *Context:* 2 × 2 tiles improve product AP but cost 4 passes. *Decision:*
+**ADR 2 · Single-pass and tiled detection.** *Context:* 2 × 2 tiles improve product AP but cost 4 passes. *Decision:*
 `accurate` (tiles) for local use, `fast` (one pass) for the public demo; both chosen on the validation split and
-both reported. *Consequence:* on gaps the fast profile scored higher, so the "accurate" name only holds for boxes.
+both reported. *Consequence:* the one-pass setting scored higher on exploratory gaps.
 
 **ADR 3 · Gaps from rows of detected products.** *Context:* there are no gap labels at SKU-110K scale and no
 licensed segmentation data. *Decision:* derive gaps geometrically from detected products (rows by bottom edge,
@@ -177,7 +178,7 @@ reviews, no queue. Photos travel as base64 JSON with byte caps; the browser shri
 Multipart uploads would save a third of the bytes but add a second parsing path.
 
 **ADR 6 · Demo mode in the same image.** The public demo is the same code with stricter settings (origin, 30-minute
-retention, per-visitor limit, fast profile, time limit, banner), so what visitors see is what is tested.
+retention, per-visitor limit, single-pass detection, time limit and banner).
 
 ## Model card
 
@@ -187,11 +188,11 @@ retention, per-visitor limit, fast profile, time limit, banner), so what visitor
 | Models | OWLv2 base patch16 ensemble (`google/owlv2-base-patch16-ensemble` @ `cfd3195b`, Apache-2.0), zero-shot, not fine-tuned. DINOv2 small (`facebook/dinov2-small` @ `ed25f3a3`, Apache-2.0) |
 | Runtime | onnxruntime 1.32 on CPU; OWLv2 input 960 × 960, prompts in `models/owlv2-queries.json`; file hashes in `models/manifest.json` |
 | Settings | Frozen on validation data: [`detector-settings.json`](../data/detector-settings.json), [`gap-settings.json`](../data/gap-settings.json), [`matching-settings.json`](../data/matching-settings.json) |
-| Quality | Product AP@0.5 0.556 (accurate) / 0.498 (fast) on 120 SKU-110K test photos; gap F1 0.52 (fast) on 6 Commons photos; see the [evaluation](evaluation.md) |
+| Quality | Product AP@0.5 0.556 (accurate) / 0.498 (fast) on 120 SKU-110K test photos; exploratory gap F1 0.524 on six previously inspected Commons photos. Independent placement and gap scores are pending. See the [evaluation](evaluation.md) |
 | Intended use | A person reviewing shelf photos they may use, to decide where to look |
 | Out of scope | Stock counts, sales or reorder decisions, identifying people, photos of shops taken without permission |
 | Known failures | Steep angles, price tags boxed as products, fully bare bays, hanging displays, broad categories with few references ([failure gallery](evaluation.md#failure-gallery)) |
-| Trained detector | RT-DETR-R18 fine-tuning is prepared ([notebook](../notebooks/train_rtdetr_sku110k.ipynb)) but not run: pending owner-run training. A model trained on SKU-110K is for non-commercial use and is never shipped |
+| Trained detector | RT-DETR-R18 fine-tuning is prepared ([notebook](../notebooks/train_rtdetr_sku110k.ipynb)) with a historical CPU smoke check. Full training is pending. A model trained on SKU-110K is for non-commercial use and is never shipped |
 
 Data sources and licences are in the [dataset register](dataset-register.md).
 
@@ -219,28 +220,31 @@ Data sources and licences are in the [dataset register](dataset-register.md).
 | Python unit and API | geometry, media limits, tiling and mapping, rows, gaps, metrics, matching, planograms, migrations, demo mode, the real-photo path with a stand-in detector | `npm run test:py` (pytest with a 90 % branch-coverage gate) |
 | Models | exported files match the manifest; the detector finds products on a real photo; DINOv2 behaves | runs in `npm run test:py` when `models/` exists; skipped in CI |
 | Web | components, API client, content model | `npm run test:coverage` (Vitest, gates 90/85/90/90) |
-| Browser | seven Edge journeys with axe scans, including two that run the real detector | `npm run test:browser` |
-| Static | ruff, mypy (strict for the service), ESLint with jsx-a11y, TypeScript | `npm run check` runs everything above |
+| Browser | seven model-free journeys with axe scans, including corrupt-upload recovery and cancel at two widths | `npm run test:browser` |
+| Static | Ruff, mypy, ESLint with jsx-a11y, TypeScript | `npm run check`. To use `npm run types:models`, install both locks in `.venv` |
 
 CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the static checks, unit tests with coverage,
-the build and the browser journeys (in Chromium, without models) on every push and pull request.
+the build and the browser journeys on pushes and pull requests. The Chromium job runs separately from `verify`.
+The required browser suite uses an empty model directory. An explicit model run enables two real-photo cases and fails if the models are unavailable.
 
 ## Deployment
 
-See [deploy.md](deploy.md): a container in demo mode behind Caddy on a small VPS (2 vCPUs, 3 GB RAM measured).
+See [deploy.md](deploy.md) for the locked Linux x64 image, its separately exported model bundle and the
+2-CPU, 4-GiB cold sample measurement. The image copies an allowlist of pretrained model files, and the
+runtime has no training packages. The public reverse proxy, TLS and rollback require host-side verification.
 
 ## Appendix A: requirements traceability
 
 | Feature | Done when | Code | Status | How it was checked | Risk |
 | --- | --- | --- | --- | --- | --- |
-| Engineering baseline | TypeScript, ESLint, ruff, mypy, pytest, coverage, CI, `npm run check` | `tsconfig.json`, `pyproject.toml`, `.github/workflows/ci.yml` | Done | All gates pass locally (Appendix B) | CI not yet run on GitHub |
-| Real data | SKU-110K fetched with SHA-256; licensed photos; annotation guide; frozen split | `tools/fetch_sku110k.py`, `tools/fetch_photos.py`, `data/datasets/` | Done | Hashes checked in tests; subsets drawn before tuning | Gap labels drafted by the agent, not yet checked by a person |
+| Engineering baseline | TypeScript, ESLint, ruff, mypy, pytest, coverage, CI, `npm run check` | `tsconfig.json`, `pyproject.toml`, `.github/workflows/ci.yml` | Done | Local gate record (Appendix B) | Hosted run on the fixes revision is pending |
+| Real data | SKU-110K fetched with SHA-256; licensed photos; annotation guide; frozen split | `tools/fetch_sku110k.py`, `tools/fetch_photos.py`, `data/datasets/` | Done | Hashes checked in tests; subsets drawn before tuning | Independent gap and placement labels pending |
 | Zero-shot detection | Products found on real photos, ONNX on CPU, export checked | `backend/vision/owlv2.py`, `tools/export_models.py` | Done | Manifest differences; models test; AP on test | 450 MB of models; slow on 2 threads |
 | Trained detector | Fine-tuning script, notebook, ONNX export with golden check | `tools/train_detector.py`, `notebooks/` | Prepared | Two-step CPU smoke run, export difference 1e-4 | Not trained: needs a GPU run by you |
 | Tiling | Bounded tiles, mapping back, cross-tile NMS | `backend/vision/tiling.py` | Done | Mapping and same-result tests | — |
 | Rows and gaps | Gap candidates with score, reason, uncertainty | `backend/vision/rows.py`, `gaps.py` | Done | Unit tests; gap F1 on Commons photos | False gaps where products are missed |
 | Planogram and matching | Data-driven layouts; embedding match; misplaced candidates reviewed | `backend/inspection/planogram.py`, `backend/vision/matching.py` | Done | Unit and API tests; matching evaluation | Low category accuracy with the current gallery |
-| Real evaluation | AP, precision/recall, gap and misplaced metrics, latency, failure gallery | `tools/evaluate_*.py`, `tools/failure_gallery.py` | Done | [evaluation.md](evaluation.md) | Small gap and matching test sets |
+| Evaluation | Replay frozen product scores and show gap and placement scope | `tools/evaluate_*.py`, `tools/placement_holdout.py` | Product replay verified. Gap and placement accuracy pending | [Evaluation](evaluation.md) and synthetic holdout tests | Fresh photos and blind labels needed |
 | Review workflow | Accept/reject/correct with reason; versions survive reload | `backend/store/`, `src/Review.tsx` | Done (kept) | API, migration and browser tests | — |
 | Demo mode and container | Origin, retention, limits, banner, non-root image, health check | `backend/settings.py`, `Dockerfile`, `compose.yaml` | Done | Demo tests; container smoke test | Not deployed |
 | Documentation and exercises | README, user guide, architecture, learning pages, exercises | `docs/`, `exercises/` | Done | Banned-term search, link check | Human reading pending |

@@ -140,7 +140,7 @@ def frozen_settings(profile: str) -> DetectorSettings:
     return load_profile(SETTINGS, profile, groups())
 
 
-def run_report() -> None:
+def run_report(output: Path | None = None) -> None:
     truth = sku110k.load_boxes("test")
     names = sku110k.frozen_subset("test")
     manifest = json.loads((MODELS / "manifest.json").read_text(encoding="utf-8"))
@@ -169,8 +169,8 @@ def run_report() -> None:
         "date": datetime.now(UTC).date().isoformat(),
     }
     RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "products-sku110k-test.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8",
-                                                        newline="\n")
+    target = output or RESULTS / "products-sku110k-test.json"
+    target.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=1))
 
 
@@ -228,6 +228,7 @@ def main() -> None:
     parser.add_argument("--split", choices=["val", "test"], default="val")
     parser.add_argument("--tiles", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--output", type=Path, help="write report JSON here instead of replacing the saved report")
     args = parser.parse_args()
     if args.command == "collect":
         frozen = {frozen_settings(profile).tiles_per_side for profile in ("accurate", "fast")}
@@ -243,7 +244,7 @@ def main() -> None:
     elif args.command == "tune":
         run_tune()
     else:
-        run_report()
+        run_report(args.output)
 
 
 if __name__ == "__main__":

@@ -145,42 +145,34 @@ test("your own photo with keyboard-editable corners", async ({ page }) => {
   await expect(page.getByText("Your photos", {exact: false}).last()).toBeVisible();
 });
 
-test("find gaps in a real shelf photo with the product detector and review one", async ({ page, request }) => {
-  const catalog = await (await request.get("/api/v1/catalog")).json() as { models_available: boolean };
-  test.skip(!catalog.models_available, "The ONNX models are not installed (python -m tools.export_models).");
-  test.setTimeout(180_000);
-  await page.goto("/");
-  await expect(page.getByLabel("Image source")).toHaveValue("shelf-vitamins");
-  await expect(page.getByRole("combobox", {name: "Detector", exact: true})).toHaveValue("owlv2-zero-shot");
-  await page.getByRole("button", {name: "Run inspection"}).click();
-  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible({timeout: 150_000});
-  await expect(page.getByText(/products in \d+ rows/)).toBeVisible();
-  await expect(page.locator(".product-outline").first()).toBeVisible();
-  const first = page.getByRole("row").filter({has: page.getByRole("button", {name: "Review G1", exact: true})});
-  await expect(first).toContainText("Potential shelf gap");
-  await first.getByRole("button").click();
-  await page.getByRole("button", {name: "Save review"}).click();
-  await expect(page.getByRole("status").filter({hasText: "Review saved."})).toBeVisible();
-  const result = await new AxeBuilder({page}).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  expect(result.violations).toEqual([]);
-  await mkdir(".local/evidence", {recursive: true});
-  await page.screenshot({path: ".local/evidence/real-shelf.png", fullPage: true});
-});
+for (const width of [1280, 320]) {
+  test(`reject a corrupt photo, recover and cancel deletion at ${width}px`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({width, height: 820});
+    await page.goto("/");
+    await page.getByLabel("Image source").selectOption("upload");
+    await page.getByRole("combobox", {name: "Detector", exact: true}).selectOption("brightness-v1");
+    const input = page.getByLabel("Before photo", {exact: true});
+    const run = page.getByRole("button", {name: "Run inspection"});
+    await page.getByRole("checkbox", {name: /permission to use/}).check();
+    await input.setInputFiles({name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a photo")});
+    await expect(page.getByRole("alert")).toHaveText("Choose a readable JPEG or PNG up to 25 MB.");
+    await expect(run).toBeDisabled();
 
-test("flag possibly misplaced products against a demo planogram", async ({ page, request }) => {
-  const catalog = await (await request.get("/api/v1/catalog")).json() as { models_available: boolean };
-  test.skip(!catalog.models_available, "The ONNX models are not installed (python -m tools.export_models).");
-  test.setTimeout(180_000);
-  await page.goto("/");
-  await page.getByLabel("Image source").selectOption("shelf-household");
-  await page.getByLabel("Planogram").selectOption("household-bay-demo");
-  await expect(page.getByText(/Invented for the Tesco household-bay sample/)).toBeVisible();
-  await page.getByRole("button", {name: "Run inspection"}).click();
-  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible({timeout: 150_000});
-  const flagged = page.getByRole("row").filter({hasText: "Possibly misplaced"}).first();
-  await expect(flagged).toContainText("Planogram expects");
-  await flagged.getByRole("button").click();
-  await page.getByRole("button", {name: "Save review"}).click();
-  await expect(page.getByRole("status").filter({hasText: "Review saved."})).toBeVisible();
-  await expect(page.getByText(/Category mismatches you recorded 1/)).toBeVisible();
-});
+    await input.setInputFiles("data/fixtures/glare-before.png");
+    await expect(page.getByLabel("Top left X")).toBeVisible();
+    await run.click();
+    await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await page.getByRole("button", {name: "Delete inspection"}).click();
+    await page.getByRole("button", {name: "Cancel", exact: true}).click();
+    await expect(page.getByRole("button", {name: "Delete inspection"})).toBeVisible();
+    const saved = page.url();
+    await page.reload();
+    await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
+    expect(page.url()).toBe(saved);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+  });
+}

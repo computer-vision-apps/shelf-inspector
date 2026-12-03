@@ -1,13 +1,5 @@
-# Shelf Inspector: the public demo image.
-#   python -m tools.export_models          # once, on any machine with the model-export packages (writes models/)
-#   docker build -t shelf-inspector .
-#   docker run --rm -p 127.0.0.1:8030:8030 -e SHELF_PUBLIC_ORIGIN=http://localhost:8030 shelf-inspector
-# The image runs in demo mode: uploads and results are deleted within 30 minutes and each visitor is rate-limited.
-# It has no PyTorch: OWLv2 and DINOv2 run with onnxruntime on the CPU. SKU-110K images and any model trained on
-# them are never copied in.
-
-# ---- 1. Build the web app ------------------------------------------------------------------------------------
-FROM node:22-slim AS web
+# Build and run instructions are in docs/deploy.md.
+FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -18,7 +10,7 @@ COPY src ./src
 RUN npx vite build
 
 # ---- 2. Runtime ----------------------------------------------------------------------------------------------
-FROM python:3.13-slim AS runtime
+FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -26,17 +18,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY backend/requirements.lock.txt backend/requirements.lock.txt
-RUN pip install --require-hashes -r backend/requirements.lock.txt
+RUN python -m pip install --only-binary=:all: --require-hashes -r backend/requirements.lock.txt
 
 COPY backend ./backend
 COPY data ./data
 COPY public/shelf-inspector.model.json ./public/shelf-inspector.model.json
-# Only the two pretrained Apache-2.0 models and the prompt embeddings, each checked against models/manifest.json.
-COPY models/manifest.json models/owlv2-queries.json models/owlv2-image.onnx models/dinov2-small.onnx ./models/
+# Supply the separately exported bundle as a named build context.
+COPY --from=shelf_models /manifest.json /owlv2-queries.json /owlv2-image.onnx /dinov2-small.onnx ./models/
 COPY tools/verify_models.py ./tools/verify_models.py
 RUN python tools/verify_models.py
 COPY --from=web /src/dist ./dist
 COPY LICENSE ./LICENSE
+COPY docs/dataset-register.md ./THIRD-PARTY.md
 
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin shelf
 USER shelf

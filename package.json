@@ -19,6 +19,7 @@
     "test:browser": "playwright test",
     "lint:py": "node tools/run-python.mjs -m ruff check backend tools tests exercises",
     "types:py": "node tools/run-python.mjs -m mypy",
+    "types:models": "node tools/run-python.mjs -m mypy tools/export_models.py tools/train_detector.py",
     "test:py": "node tools/run-python.mjs -m pytest --cov --cov-report=term",
     "check": "node tools/check.mjs",
     "docs:check": "node tools/run-python.mjs -m tools.check_docs"

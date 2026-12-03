@@ -1,7 +1,6 @@
 # Dataset leakage between near-duplicate photos
 
-A model that has seen a photo, or a near-copy of it, will look better on it than on a new shelf. If test photos
-leak into training or tuning, the reported accuracy describes memory, not skill.
+Reusing a photo or a near-copy during development can make a score look better than it would on a new shelf.
 
 ## How leakage sneaks in on shelves
 
@@ -25,8 +24,8 @@ leak into training or tuning, the reported accuracy describes memory, not skill.
   recorded with the result.
 - **Report when the line was crossed.** After the first gap test run, a screenshot of a *test* photo suggested
   grouping rows by bottom edge. The choice was then made on validation photos, but the idea came from the test set,
-  so both test runs are kept in [`data/results/gaps-commons-test.json`](../../data/results/gaps-commons-test.json).
-  The change made no real difference on test (F1 0.53 → 0.52 for the one-pass profile).
+  so both exploratory runs are kept in [`data/results/gaps-commons-test.json`](../../data/results/gaps-commons-test.json).
+  On those photos, one-pass F1 changed from 0.533 to 0.524.
 
 ## A quick check you can run
 

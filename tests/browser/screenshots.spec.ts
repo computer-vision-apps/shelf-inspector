@@ -8,7 +8,6 @@ import { expect, type Page, test } from "@playwright/test";
 const MEDIA = "docs/media";
 const FRAMES = ".local/readme-frames";
 
-test.skip(process.env.SHELF_SCREENSHOTS !== "1", "Set SHELF_SCREENSHOTS=1 to capture documentation screenshots.");
 test.use({ viewport: { width: 1280, height: 860 } });
 test.setTimeout(300_000);
 

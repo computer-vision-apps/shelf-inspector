@@ -1,171 +1,117 @@
 # Evaluation
 
-How well Shelf Inspector finds products, gaps and possibly misplaced items on **real shelf photos**, how long it
-takes, and where it fails. Synthetic results are kept apart at the end.
-
-All numbers come from commands in this repository, run on 2026-11-30 and 2026-12-01 on Windows 11, AMD Ryzen 7
-7840HS (8 cores), Python 3.13.15, onnxruntime 1.32.0. The models are zero-shot: nothing was trained on shelves.
-
-## Summary
-
-| Question | Data | Result |
-| --- | --- | --- |
-| Does it find products? | 120 held-out SKU-110K store photos, 17,567 labelled products | AP@0.5 **0.556** (accurate) / **0.498** (fast) |
-| Does it find gaps? | 6 held-out Commons photos, 35 labelled gaps | precision 0.44, recall 0.66, F1 **0.52** (fast) |
-| Does it spot misplaced products? | 130 held-out product crops from 2 Commons photos | 80 % of flags right, 22 % of misplaced items flagged; best category right 37 % of the time |
-| How fast? | 20 SKU-110K test photos (8.2 MP on average), 8 threads | **4.0 s** median per photo (fast), **16.0 s** (accurate) |
-| How long does a person take to review? | — | Not measured: needs a person (see the open tasks in the README) |
-
-The gap and misplaced test sets are small and their labels were drafted by the coding agent; treat those two rows
-as indicative until a person has checked the labels.
-
-## How the numbers were produced
-
-- **Frozen splits.** 40 SKU-110K validation photos and 120 test photos were drawn once with seed 20261130
-  ([`sku110k-eval.json`](../data/datasets/sku110k-eval.json)). Of the 8 labelled Commons gap photos, 2 are for
-  tuning and 6 for testing ([`commons-gaps-v1.json`](../data/annotations/commons-gaps-v1.json)). Category matching
-  tunes on crops from 2 photos and tests on crops from 2 others.
-- **Settings are chosen on tuning data only** and saved before the test run:
-  [`detector-settings.json`](../data/detector-settings.json), [`gap-settings.json`](../data/gap-settings.json),
-  [`matching-settings.json`](../data/matching-settings.json). Two exceptions are recorded below and kept visible.
-- **Product boxes:** a detection counts if its IoU with an unmatched labelled product is at least 0.5. AP is the
-  COCO 101-point average precision; precision, recall and false positives per image are at the frozen threshold.
-- **Gaps:** the main rule is *centre-in-gap* (a predicted gap is right when its centre lies inside a labelled gap;
-  each labelled gap counts once for recall). The stricter one-to-one IoU ≥ 0.3 rule is also reported. Predictions
-  centred in an ignore region are dropped.
-- **Misplaced products:** each held-out crop is tested once against its true category (a flag there is a false
-  alarm) and once against one other category (a flag there is correct).
+Shelf Inspector answers three questions: where products are visible, where there might be a gap and which
+detected products look out of place. Each question uses its own labels.
 
 ## Products (SKU-110K)
 
-Test, 120 photos ([`products-sku110k-test.json`](../data/results/products-sku110k-test.json)):
+The frozen split has 40 validation photos with 6,319 product boxes and 120 test photos with 17,567 boxes.
+The dataset authors supplied the labels. A predicted box matches an unused labeled box at IoU ≥ 0.5.
+The evaluator calculates 101-point average precision and reports precision and recall at the saved thresholds.
 
-| Profile | AP@0.5 | Threshold | Precision | Recall | False positives per photo |
-| --- | --- | --- | --- | --- | --- |
-| Accurate: 2 × 2 tiles | **0.556** | 0.21 | 0.607 | 0.585 | 55.5 |
-| Fast: one pass | **0.498** | 0.16 | 0.472 | 0.657 | 107.6 |
+| Detector | AP@0.5 | Precision | Recall | Average false positives per photo |
+| --- | --- | --- | --- | --- |
+| OWLv2, 2 × 2 tiles | 0.5555 | 0.607 | 0.585 | 55.5 |
+| OWLv2, one pass | 0.4976 | 0.472 | 0.657 | 107.6 |
 
-Validation, 40 photos (choosing the settings). The score combines the "product" prompt with OWLv2's objectness:
-
-| Tiles | Score | Drop boxes that contain others | AP@0.5 |
-| --- | --- | --- | --- |
-| 1 | prompt | no | 0.410 |
-| 1 | objectness | no | 0.464 |
-| 1 | mean of both | no | **0.473** → fast profile |
-| 2 × 2 | mean of both | no | **0.513** → accurate profile |
-| 2 × 2 | mean of both | yes | 0.098 |
-
-Dropping boxes that contain the centres of other boxes was meant to remove whole-shelf boxes, but on dense shelves
-a slightly large product box contains its neighbours' centres too, so it removed real products. It is off.
-
-The brightness and logistic baselines cannot be scored here: they do not output product boxes.
+Replayed with `tools.evaluate_products report` from saved detections on December 3, 2026 (Windows 11, Ryzen 7
+7840HS, Python 3.13.15). The [saved report](../data/results/products-sku110k-test.json) records the raw counts,
+model and dataset hashes. SKU-110K images stay private and are used for academic, noncommercial evaluation.
 
 ## Gaps (Commons photos)
 
-Test, 6 photos, 35 labelled gaps ([`gaps-commons-test.json`](../data/results/gaps-commons-test.json)):
+These are **exploratory** results. After the first run, inspecting `nj-jars.jpg` showed that box-centre grouping
+split its six shelves into 15 rows. The bottom-edge method came from that observation and was then selected on
+the two tuning photos. Replaying the same six photos measures the revised method on data seen during development.
+Both runs and the untuned brightness baseline remain available.
 
-| Method | Precision | Recall | F1 | IoU ≥ 0.3 precision / recall | False gaps per photo |
+The six photos have 35 draft gap boxes drawn from gridded views. A predicted box counts for precision when its
+centre is inside a gap. Recall counts each labeled gap once. Boxes centred in an ignore region are removed.
+The [archived report](../data/results/gaps-commons-test.json) also includes one-to-one IoU ≥ 0.3 results.
+
+| Method | Precision | Recall | F1 |
+| --- | --- | --- | --- |
+| Brightness grid | 6/16 (0.375) | 6/35 (0.171) | 0.235 |
+| OWLv2, tiles, bottom edges | 35/97 (0.361) | 22/35 (0.629) | 0.459 |
+| OWLv2, one pass, bottom edges | 34/78 (0.436) | 23/35 (0.657) | 0.524 |
+| OWLv2, one pass, original box centres | 31/67 (0.463) | 22/35 (0.629) | 0.533 |
+
+The first three rows were replayed December 3 with `tools.evaluate_gaps report` on Windows 11, Ryzen 7 7840HS.
+The original centre-based row comes from the December 1 run preserved under `earlier_run`. The fixed-facing
+appearance classifier cannot score free-form shelves. Independent gap accuracy is unmeasured. The
+[photo protocol](photo-protocol.md) describes a store-distinct holdout for new photos.
+
+A separate **private SKU-110K gap holdout** now reserves 24 previously unscored publisher-test photos from 2,816
+eligible IDs. The selection used seed 20261203 and excluded the frozen product subset and local cached
+detections. The photos were hashed without viewing them or running the detector. Gap labels are pending.
+Store and bay identifiers are unavailable, and the set favours dense shelves. Use it for academic gap analysis
+alongside a separately sourced holdout with known bays. The [freeze record](evidence/checks.md#evaluation-replays)
+records the command and manifest hash.
+
+## Constructed placement mismatches
+
+The program assigned crop categories using location rules. It compared each of 130 crops with its assigned
+category and one deliberately different category, for 260 comparisons from two Commons photos. The Tesco photo
+also supplied household reference crops. The gallery contains 40 reference crops per category.
+
+| Setting | True flags | False flags | Missed constructed mismatches | Quiet matching slots | Precision / recall |
 | --- | --- | --- | --- | --- | --- |
-| Brightness grid (the fixture rule on a 16 × 12 grid) | 0.375 | 0.171 | 0.235 | 0.25 / 0.11 | 1.7 |
-| Zero-shot, accurate profile | 0.361 | 0.629 | 0.459 | 0.22 / 0.60 | 10.3 |
-| Zero-shot, fast profile | **0.436** | **0.657** | **0.524** | 0.26 / 0.57 | 7.3 |
-| Appearance classifier (logistic) | not applicable: it only scores the fixed three-facing layout | | | | |
+| Best tuning F1, margin 0.00 | 104 | 82 | 26 | 48 | 104/186 (0.559) / 104/130 (0.800) |
+| App default, margin 0.14 | 28 | 7 | 102 | 123 | 28/35 (0.800) / 28/130 (0.215) |
 
-The detector-based pipeline finds almost four times as many real gaps as the brightness rule, at the cost of more
-false candidates. The one-pass profile does better than tiling here: tiles find more small boxes, including price
-tags and shelf-edge fragments, which create extra rows and therefore extra false gaps.
-
-**A test run that came first.** The test photos were first scored with rows grouped by box centre (fast profile:
-precision 0.463, recall 0.629, F1 0.533). A screenshot of the test photo `nj-jars.jpg` then showed its six shelves
-split into 15 rows, which led to the bottom-edge grouping. That option was chosen on the tuning photos, and the test
-set was scored once more (the table above). Both runs are in the results file; the change made no real difference on
-test.
-
-## Possibly misplaced products (Commons crops)
-
-130 held-out crops (pantry 82, snacks 34, household 14); 40 reference crops per category
-([`matching-commons-test.json`](../data/results/matching-commons-test.json)):
-
-| Operating point | Margin | Flags that are right | Misplaced items flagged | False flags on correctly placed items |
-| --- | --- | --- | --- | --- |
-| Best F1 on tuning crops | 0.00 | 0.56 | 0.80 | 0.63 |
-| **App default:** tuning false-flag rate ≤ 10 % | 0.14 | **0.80** | **0.22** | **0.05** |
-
-The best-matching category was right for 37 % of crops (household 79 %, snacks 47 %, pantry 26 %). The pantry
-references are spices and honey while the test pantry crops are pasta bags: one broad word covers very different
-packages. The app uses the quieter operating point so a reviewer is not buried in flags. It was chosen on the tuning
-crops after the best-F1 point had been scored on test; both are reported.
+Replayed December 3 with `tools.evaluate_matching report` on Windows 11, Ryzen 7 7840HS. All pairs use a
+gallery category, so the replay reports zero abstentions. Top category matched the program label in 48/130 crops
+(21/82 pantry, 16/34 snacks, 11/14 household). The default margin was selected using tuning crops after the
+best-F1 test run. Independent accuracy on naturally misplaced products is unmeasured. See the
+[annotation guide](annotation-guide.md#independent-placement-labels) to record real violations and compliant facings.
 
 ## Latency
 
-Detection path only (tiling, preprocessing, ONNX passes, filtering; no JPEG decoding), 20 test photos, idle machine
-([`latency.json`](../data/results/latency.json)):
+The [archived benchmark](../data/results/latency.json) timed model inference and candidate filtering on 20
+SKU-110K test photos averaging 8.2 MP. Windows 11, Ryzen 7 7840HS, December 1, 2026.
+The command was `python -m tools.evaluate_products latency --threads 8` (and `--threads 2`).
+Those timings are historical. The December 3 replay used cached candidate boxes.
 
-| Profile | 8 threads: median / 95th percentile | 2 threads: median / 95th percentile |
+| Detector | 8 threads, p50 / p95 | 2 threads, p50 / p95 |
 | --- | --- | --- |
-| Fast: one pass | 4.0 / 4.5 s | 9.6 / 9.9 s |
-| Accurate: 2 × 2 tiles | 16.0 / 16.2 s | not measured |
+| One pass | 4.02 / 4.45 s | 9.64 / 9.86 s |
+| 2 × 2 tiles | 15.99 / 16.15 s | Unmeasured |
 
-Inside the demo container (2 CPUs, 2 threads, fast profile), a full inspection of the 1,920 × 2,071 Tesco sample with
-the demo planogram, including embedding 162 product crops, took 41.6 s ([deploy.md](deploy.md#measured-needs)).
+See [the container measurement](deploy.md#measured-needs) for decode, model loading, gap and placement checks,
+and storage together. Review time with a person and trained RT-DETR accuracy are unmeasured.
 
 ## Failure gallery
 
-Real photos where the pipeline goes wrong. Red: labelled gaps. Yellow: predicted gaps with scores. Green: detected
-products. Blue: ignore regions. Rendered by `python -m tools.failure_gallery`.
+Red boxes show draft gaps, yellow boxes show proposed gaps, green boxes show products and blue boxes show areas
+excluded from scoring.
 
-| | |
+| Photo | What to look for |
 | --- | --- |
-| ![Tilt](evidence/failures/tilt.jpg) | **Tilt.** The aisle recedes steeply, so few pasta bags are found, rows run together and the predicted gaps cut across the bare baskets instead of following each shelf. |
-| ![Shelf edge](evidence/failures/shelf-edge.jpg) | **Shelf edges.** Price tags are boxed as products and form thin rows of their own, which adds narrow false gaps along the shelf edge. The bare stretch at the left is found. |
-| ![Occlusion](evidence/failures/occlusion.jpg) | **Occlusion.** A hanging display in front of the bay splits the bare shelves behind it, and its own packs are boxed as products. |
-| ![Bare bay](evidence/failures/bare-bay.jpg) | **Bare bay.** With no products on the shelves, rows come only from price tags and the empty-shelf prompt, so the lowest bare shelf is missed. |
-| ![Similar packaging](evidence/failures/similar-packaging.jpg) | **Similar packaging.** With the demo layout, paper towels on the shelf marked for drinks are rightly flagged (green), but a few colourful Easter-egg boxes are flagged as drinks or household (red). |
+| ![Tilt](evidence/failures/tilt.jpg) | The shelf recedes sharply. Missed pasta bags make the rows and gap outlines run together. |
+| ![Shelf edge](evidence/failures/shelf-edge.jpg) | Price tags form false rows with narrow gap flags along the shelf edge. |
+| ![Occlusion](evidence/failures/occlusion.jpg) | A hanging display blocks the shelf and splits its gaps. |
+| ![Bare bay](evidence/failures/bare-bay.jpg) | The detector misses the lowest bare shelf. |
+| ![Similar packaging](evidence/failures/similar-packaging.jpg) | The invented layout exposes sensible flags on paper towels and false flags on colourful Easter eggs. |
 
-Glare on a real photo is not in the labelled set yet; the [photo protocol](photo-protocol.md) asks for glare shots.
+Photos and derivatives retain their [Commons attribution and licences](dataset-register.md#wikimedia-commons-photos).
 
-Photos: Wikimedia Commons (BlueBreezeWiki, CC BY-SA 3.0; Dan Keck, CC0; Philafrenzy, CC BY-SA 4.0; GoToVan, CC BY
-2.0). The rendered panels keep each photo's licence; see the [dataset register](dataset-register.md).
+## Synthetic fixtures
 
-## Trained detector
+On nine drawn test scenes (27 facings), the untouched brightness baseline found 11/13 gaps with three false
+alarms. The appearance classifier found 12/13 with three false alarms. The
+[saved fixture report](../data/evaluation-v1.json) comes from `python -m tools.evaluate`. The Python suite checks
+the synthetic glare failure. These fixtures measure behaviour under controlled conditions.
 
-Not trained yet. The fine-tuning script and the Kaggle/Colab notebook are ready
-([`notebooks/train_rtdetr_sku110k.ipynb`](../notebooks/train_rtdetr_sku110k.ipynb)); a two-step CPU smoke run
-checked the data loading, the loss, the ONNX export and the export check (largest logit difference from PyTorch
-1.1e-4). Results will appear here after a GPU run: `python -m tools.evaluate_products trained --model …` scores it
-on the same frozen subsets.
+## Reproduce the saved-candidate scores
 
-## Synthetic fixtures (not real-world accuracy)
-
-The first version of the app worked on procedurally drawn three-facing shelves. These results describe those
-drawings only ([`evaluation-v1.json`](../data/evaluation-v1.json)):
-
-| Detector | Gap precision | Gap recall | False alarms / missed gaps | Time (median / 95th percentile, 1 thread) |
-| --- | --- | --- | --- | --- |
-| Brightness baseline | 0.786 | 0.846 | 3 / 2 | 4.0 / 5.4 ms |
-| Appearance classifier (logistic, 5 features) | 0.800 | 0.923 | 3 / 1 | 5.8 / 7.0 ms |
-
-9 held-out scenes, 27 facings. On one extra two-row synthetic shelf both found its 2 gaps with no false alarms.
-
-## Reproduce
+From the project root after setup. The first two commands need the existing local candidate cache. The first
+also needs the hashed SKU-110K release. Keep future reports outside the archived files.
 
 ```powershell
-.\.venv\Scripts\python.exe -m tools.fetch_sku110k                      # 12.2 GB, resumable
-.\.venv\Scripts\python.exe -m tools.export_models                      # needs the model-export lock
-.\.venv\Scripts\python.exe -m tools.evaluate_products collect --split val --tiles 1
-.\.venv\Scripts\python.exe -m tools.evaluate_products collect --split val --tiles 2
-.\.venv\Scripts\python.exe -m tools.evaluate_products tune
-.\.venv\Scripts\python.exe -m tools.evaluate_products collect --split test --tiles 1
-.\.venv\Scripts\python.exe -m tools.evaluate_products collect --split test --tiles 2
-.\.venv\Scripts\python.exe -m tools.evaluate_products report
-.\.venv\Scripts\python.exe -m tools.evaluate_products latency --threads 8
-.\.venv\Scripts\python.exe -m tools.evaluate_gaps collect
-.\.venv\Scripts\python.exe -m tools.evaluate_gaps tune
-.\.venv\Scripts\python.exe -m tools.evaluate_gaps report
-.\.venv\Scripts\python.exe -m tools.build_gallery
-.\.venv\Scripts\python.exe -m tools.evaluate_matching tune
-.\.venv\Scripts\python.exe -m tools.evaluate_matching report
-.\.venv\Scripts\python.exe -m tools.failure_gallery
+.\.venv\Scripts\python.exe -m tools.evaluate_products report --output .local/products-replay.json
+.\.venv\Scripts\python.exe -m tools.evaluate_gaps report --output .local/gaps-replay.json
+.\.venv\Scripts\python.exe -m tools.evaluate_matching report --output .local/matching-replay.json
 ```
 
-Collecting the 120 test photos with 2 × 2 tiles takes about 35 minutes on the CPU above.
+The private cache can be created with the fetch and collection commands described by the product and gap
+tools. A new full collection and training run were not tested on December 3.

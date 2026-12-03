@@ -38,7 +38,35 @@ wrong.
 | File | Images | Labels | Who drew them |
 | --- | --- | --- | --- |
 | SKU-110K CSV files | Store shelves (not redistributed) | Product facings | The dataset authors |
-| [`data/annotations/commons-gaps-v1.json`](../data/annotations/commons-gaps-v1.json) | 8 Commons photos | 44 gaps, 26 ignore regions | Drafted by the coding agent from gridded views on 2026-11-30. A person should check them (see the open tasks in the README) |
+| [`data/annotations/commons-gaps-v1.json`](../data/annotations/commons-gaps-v1.json) | 8 Commons photos | 44 gaps, 26 ignore regions | Project drafts drawn from gridded views on 2026-11-30. Independent check pending |
 
 The Commons gap labels are a first draft. Treat results on them as indicative until someone has checked each box
 against the photo with this guide.
+
+The crop categories in the placement replay come from program rules. Independent gap and placement labels are
+currently absent.
+
+## Independent placement labels
+
+Give a second reviewer the frozen photos and their real shelf layouts. Ask them to mark every visible facing in
+each photo, including correctly placed products and photos with no violations. Keep predictions from the reviewer
+until they have saved the labels. Record violations as you find them against an actual planogram. Keep deliberate
+swaps in a separate constructed comparison.
+
+Save a private JSON array with one entry per frozen photo. Each entry has `sha256` (of the exact uploaded bytes),
+`labeler` (a reviewer code), `blind: true` and `facings`. A facing has `box` in source pixel coordinates
+`[left, top, right, bottom]`, `observed` and `expected`. Use `pantry`, `drinks`, `snacks`, `household` or
+`other`. Use `null` for a category you cannot determine. If the photo has no facings, supply an empty array.
+
+After labeling, run each photo with its registered layout and download **Export findings**. Put private layouts
+under `data/planograms/` in a private copy of the app, and pass their directory to the scorer. The evaluator
+matches detections to labels one-to-one at IoU ≥ 0.5 in descending detection-score order. It reports raw
+confusion counts by observed category, photo and facing totals, abstentions, ignored facings and unmatched flags.
+A missed detection or unsupported expected category counts as an abstention. Recall includes abstained violations.
+Precision includes flags without a matched facing. A zero denominator gives an unmeasured value.
+
+Example using synthetic inputs. Real scores are pending independent labels.
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.placement_holdout score .local/holdout/frozen.json --labels .local/holdout/labels.json --exports .local/holdout/report.json --layouts data/planograms
+```

@@ -26,6 +26,12 @@ def test_nms_keeps_the_best_of_overlapping_boxes_and_separate_boxes():
     assert kept.tolist() == [1, 2]
 
 
+def test_matching_includes_iou_of_exactly_half():
+    truth = np.array([[0, 0, 12, 10], [0, 20, 12, 30]], float)
+    detections = np.array([[4, 0, 16, 10], [5, 20, 17, 30]], float)
+    assert match(detections, np.array([0.9, 0.8]), truth).true_positive.tolist() == [True, False]
+
+
 def test_matching_counts_a_duplicate_as_a_false_positive():
     truth = np.array([[0, 0, 10, 10], [20, 0, 30, 10]], float)
     detections = np.array([[0, 0, 10, 10], [0, 0, 10, 9], [20, 0, 30, 10]], float)

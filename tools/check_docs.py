@@ -3,7 +3,7 @@
     python -m tools.check_docs
 
 Links: every relative Markdown link in the repository's .md files must point at an existing file, and a `#anchor`
-must match a heading in the target. Wording: README.md, docs/ (except the archived history and raw evidence) and the
+must match a heading in the target. Wording: README.md, docs/ (except the raw check records) and the
 in-app text must not contain the terms listed in BANNED. Exits with status 1 and lists every problem.
 """
 
@@ -20,9 +20,9 @@ LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)|!\[[^\]]*\]\(([^)\s]+)\)")
 BANNED = [r"\bCV-0\d\b", r"\bM[0-9]\b", r"\bmilestones?\b", r"\bhandoff\b", r"\bledger\b", r"\bthe owner\b",
           r"\bworkspace owner\b", r"\bteach-back\b", r"\blearning checkpoint\b", r"\bthis session\b",
           r"\bAGENTS\.md\b", r"\bsealed scenes?\b", r"\bloopback\b", r"\bprovider-issued\b",
-          r"\bso nothing is hidden\b", r"\bhonest limitations\b", r"\bno claim of\b"]
+          r"\bso nothing is hidden\b", r"\bhonest limitations\b", r"\bno claim of\b",
+          r"\bagent\b", r"\btwelve-project\b", r"\bportfolio program\b", r"\bhand-off\b"]
 WORDING = [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")]
-EXEMPT = {ROOT / "docs" / "history.md"}
 
 
 def markdown_files() -> list[Path]:
@@ -59,9 +59,10 @@ def check_links() -> list[str]:
 def check_wording() -> list[str]:
     problems = []
     texts = [(path, path.read_text(encoding="utf-8")) for path in WORDING
-             if path not in EXEMPT and "evidence" not in path.parts]
-    model = json.loads((ROOT / "public" / "shelf-inspector.model.json").read_text(encoding="utf-8"))
-    texts.append((ROOT / "public" / "shelf-inspector.model.json", "\n".join(model["locales"]["en"].values())))
+             if "evidence" not in path.parts]
+    model_path = ROOT / "public" / "shelf-inspector.model.json"
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    texts.extend((model_path, "\n".join(messages.values())) for messages in model["locales"].values())
     for path, text in texts:
         prose = re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.DOTALL)
         for pattern in BANNED:

@@ -1,92 +1,63 @@
-# Deploying the public demo
+# Run the demo container
 
-The container runs Shelf Inspector in **demo mode**: anyone can try the sample shelves or upload a photo, and
-everything they add is deleted within 30 minutes. Nothing here has been deployed yet; these steps were tested only
-as a local container (see [Measured needs](#measured-needs)).
+The demo is a Linux x64 image. It includes an ONNX detector and crop matcher and serves the review screen.
+The project has no deployed instance.
 
-## What demo mode changes
+## Export the models
 
-| Setting | Local mode (default) | Demo mode (`SHELF_MODE=demo`) |
-| --- | --- | --- |
-| Listens on | 127.0.0.1 only (this computer) | any interface, behind your reverse proxy |
-| Accepted address | `127.0.0.1` / `localhost` | exactly `SHELF_PUBLIC_ORIGIN` (other `Host` or `Origin` headers get 403) |
-| Records and previews | 30 days / 24 hours | 30 minutes, in a temporary folder |
-| Starts per visitor | not limited | 6 per 10 minutes, then 429 with `Retry-After` |
-| Starts overall | one at a time, 20 per minute | same |
-| Detector | `accurate` (2 × 2 tiles), 4 threads | `fast` (one pass), 2 threads |
-| Analysis time limit | 5 minutes | 2 minutes |
-| Cookie and headers | HttpOnly, SameSite=Strict | also Secure, plus HSTS |
-| Page banner | none | "Public demo: please don't upload private photos…" |
-
-Upload limits are the same in both modes: 4 MiB and 10 megapixels per photo, checked before decoding (the browser
-shrinks larger photos first). The per-visitor limit counts addresses in one container's memory; it is not a defence
-against network floods. Use your hosting provider's or Caddy's protections for that.
-
-## Build the image
-
-The image needs the exported ONNX models, which are not in Git. On a machine with the model-export packages:
+Use Windows x64, Python 3.13 and the project checkout. The export environment is separate from the serving
+environment. Its first run needs network access to two pinned Hugging Face model revisions and downloads
+about 708 MB of Safetensors weights. Later exports can reuse the download cache.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements-models.lock.txt
-.\.venv\Scripts\python.exe -m tools.export_models
-docker build -t shelf-inspector .
+py -3.13 -m venv .local/model-export
+.\.local\model-export\Scripts\python.exe -m pip install --only-binary=:all: --require-hashes -r backend/requirements-models.lock.txt
+.\.local\model-export\Scripts\python.exe -m tools.export_models --output-dir .local/shelf-models
+.\.local\model-export\Scripts\python.exe tools/verify_models.py .local/shelf-models
 ```
 
-The build checks each model file against `models/manifest.json` and stops on a mismatch. On Linux, install PyTorch's
-CPU build from `https://download.pytorch.org/whl/cpu` first, because the model-export lock covers Windows only. The
-image never contains SKU-110K or any model trained on it.
+The exporter checks upstream weight hashes, compares ONNX against PyTorch on a fixed input and writes the
+file hashes into the new bundle. Give each new export a fresh output path. It produces OWLv2 (366,067,473 bytes), DINOv2 (89,770,329 bytes) and the prompt
+vectors (41,125 bytes). The [dataset and model register](dataset-register.md#models) lists their Apache-2.0 terms
+and pinned sources. Exported graphs can have different hashes between runs. The build verifies the exact files
+against the manifest from that export.
 
-## Option A: a small Linux VPS with Docker Compose and Caddy (recommended)
+To use the export with the source build, point the app at it in the same PowerShell terminal:
 
-1. Point a DNS name, such as `shelf.example.org`, at the server.
-2. Copy the repository with its `models/` folder to the server (or build the image elsewhere and
-   `docker save shelf-inspector:local | ssh server docker load`).
-3. Start the app on port 8030 of the server, reachable only from the server itself:
+```powershell
+$env:SHELF_MODEL_DIR = '.local/shelf-models'
+npm run serve
+```
 
-   ```bash
-   SHELF_PUBLIC_ORIGIN=https://shelf.example.org docker compose up -d --build
-   ```
+Open the app, choose **Real photo · vitamin shelves with gaps** and select **Run inspection**.
 
-4. Install [Caddy](https://caddyserver.com/docs/install) on the host and give it this `/etc/caddy/Caddyfile`:
+## Start Docker locally
 
-   ```
-   shelf.example.org {
-       encode zstd gzip
-       request_body {
-           max_size 12MB
-       }
-       reverse_proxy 127.0.0.1:8030
-   }
-   ```
+Use Docker with BuildKit and Compose v2. If Docker Engine runs in WSL, enter the distribution and run these
+commands from the project folder. The base images are pinned by digest, npm uses its lockfile and pip checks
+the runtime wheel hashes. The image and build cache need several gigabytes of disk space.
 
-   Caddy gets and renews the HTTPS certificate. Because Caddy runs on the host and connects from `127.0.0.1`, the
-   default `SHELF_TRUSTED_PROXIES=127.0.0.1` lets the app read visitor addresses from `X-Forwarded-For` and trust
-   no one else to set it.
-5. Check: `curl https://shelf.example.org/health/live` returns `{"project": "shelf-inspector", "status": "ok", "mode": "demo"}`.
+```sh
+docker compose build --no-cache
+docker compose up -d --no-build
+docker compose ps
+```
 
-Roll back by starting the previous image tag: `docker compose down`, retag, `docker compose up -d`. The demo keeps
-no data worth migrating; a restart clears it.
+Open <http://localhost:8030/>. For a complete analysis, choose **Real photo · household bay, mostly empty**,
+select **Household bay · demo layout** in **Planogram**, then select **Run inspection**. The completed report
+shows products, gaps and placement flags. Stop the demo with `docker compose down`.
 
-## Option B: Hugging Face Spaces (Docker SDK)
-
-Create a Space with the Docker SDK and push this repository with the `models/` files (Spaces store large files with
-Git LFS). Set `SHELF_PUBLIC_ORIGIN` to the Space's URL and `SHELF_PORT=7860` as Space variables, and add
-`app_port: 7860` to the Space README. Check the current hardware and pricing for Docker Spaces when you deploy: the
-app needs about 3 GB of memory (below), and a free CPU Space may not be available for Docker. Not tested.
+For a remote host, keep the application port private behind an HTTPS reverse proxy. Configure
+`SHELF_PUBLIC_ORIGIN` to the exact browser origin and `SHELF_TRUSTED_PROXIES` to the trusted proxy address if
+you need per-visitor limits to use forwarded addresses. Verify forwarding, TLS, a completed inspection and
+retention on that host before allowing visitors. Public hosting and rollback were not tested.
 
 ## Measured needs
 
-Local container on Windows 11 with WSL 2 (Docker 29.1.3), AMD Ryzen 7 7840HS, Compose limits of 2 CPUs. Measured
-2026-12-01 with `compose.yaml`.
+See the [container check record](evidence/checks.md#container-and-registered-models) for the 2-CPU, 4-GiB run
+and the cold sample measurement. Compose applies those limits, uses a read-only root and runs as an
+unprivileged user with a temporary 256 MiB filesystem. A restart clears stored demo inspections. While the
+container runs, it deletes inspections and previews after 30 minutes. One inspection runs at a time.
 
-| Measure | Result |
-| --- | --- |
-| Image size | 1.56 GB (about 450 MB are the two ONNX models) |
-| Build time (warm Docker cache for base images) | 103 s |
-| Time to healthy | about 8 s |
-| Memory, idle after start | 736 MiB |
-| Memory, peak while analysing the 1,920 × 2,071 sample with the demo planogram | 1.90 GiB (with a 2 GiB limit; the Compose file now sets 3 GB) |
-| Time for that inspection (one pass, 2 threads, 162 products embedded) | 41.6 s |
-
-So plan for **2 vCPUs and 3 GB of RAM** per container. A smaller machine will run out of memory on the detector's
-attention layers; more CPUs shorten each inspection but the service still runs one at a time.
+Installation relies on registry availability the first time. The December 2 review saw failed index requests.
+The hash-checked package installed during the December 3 clean build.

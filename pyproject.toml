@@ -54,6 +54,8 @@ max-branches = 12
 strict = true
 python_version = "3.13"
 files = ["backend", "tools"]
+# Export and training are checked explicitly in the environment with the model lock installed.
+exclude = "^tools/(export_models|train_detector)\\.py$"
 plugins = ["pydantic.mypy"]
 explicit_package_bases = true
 warn_unreachable = true
