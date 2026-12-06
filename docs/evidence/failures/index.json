@@ -1,0 +1,42 @@
+[
+ {
+  "file": "tilt.jpg",
+  "title": "Tilt: the aisle recedes steeply, so few pasta bags are found, rows run together and the predicted gaps cut across the bare baskets instead of following each shelf",
+  "photo": "bevorratung.jpg",
+  "author": "BlueBreezeWiki",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:200313-Bevorratung-02.jpg"
+ },
+ {
+  "file": "shelf-edge.jpg",
+  "title": "Shelf edges: price tags are boxed as products and form thin rows of their own, which adds narrow false gaps along the shelf edge (the bare stretch at the left is found)",
+  "photo": "coke-shelves.jpg",
+  "author": "Dan Keck from Ohio",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Empty_Coke_shelves_(49665875596).jpg"
+ },
+ {
+  "file": "occlusion.jpg",
+  "title": "Occlusion: a hanging display in front of the bay splits the bare shelves behind it, and its own packs are boxed as products",
+  "photo": "tesco-easter-eggs.jpg",
+  "author": "Philafrenzy",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Easter_eggs_but_no_toilet_paper,_Tesco,_north_London_7_March_2020.jpg"
+ },
+ {
+  "file": "bare-bay.jpg",
+  "title": "Bare bay: with no products on the shelves, rows come only from price tags and the empty-shelf prompt, so the lowest bare shelf is missed",
+  "photo": "london-drugs-toilet-paper.jpg",
+  "author": "GoToVan from Vancouver, Canada",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Toilet_paper_shortage_@_London_Drugs_(49673167233).jpg"
+ },
+ {
+  "file": "similar-packaging.jpg",
+  "title": "Similar packaging: with the demo layout, paper towels on the shelf marked for drinks are rightly flagged (green), but a few colourful Easter-egg boxes on the top shelf are flagged as drinks or household (red)",
+  "photo": "tesco-easter-eggs.jpg",
+  "author": "Philafrenzy",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Easter_eggs_but_no_toilet_paper,_Tesco,_north_London_7_March_2020.jpg"
+ }
+]

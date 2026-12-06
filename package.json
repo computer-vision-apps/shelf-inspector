@@ -1,11 +1,28 @@
 {
   "name": "shelf-inspector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "description": "Find possible empty spots and misplaced products in shelf photos, then review each finding.",
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "build": "vite build",
-    "test:browser": "playwright test"
+    "dev": "vite",
+    "serve": "node tools/run-python.mjs -m uvicorn backend.api.app:app --host 127.0.0.1 --port 8030 --no-proxy-headers --limit-concurrency 32 --no-access-log",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "playwright test",
+    "lint:py": "node tools/run-python.mjs -m ruff check backend tools tests exercises",
+    "types:py": "node tools/run-python.mjs -m mypy",
+    "types:models": "node tools/run-python.mjs -m mypy tools/export_models.py tools/train_detector.py",
+    "test:py": "node tools/run-python.mjs -m pytest --cov --cov-report=term",
+    "check": "node tools/check.mjs",
+    "docs:check": "node tools/run-python.mjs -m tools.check_docs"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -13,7 +30,25 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.1",
-    "vite": "8.4.0"
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.9",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.5.0",
+    "jsdom": "29.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

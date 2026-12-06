@@ -1,0 +1,13 @@
+{
+  "id": "household-bay-demo",
+  "version": 1,
+  "title": "Household bay · demo layout",
+  "note": "Invented for the Tesco household-bay sample photo to show the feature: the right part of the second shelf is assigned to drinks, so the paper towels standing there should come back as possibly misplaced.",
+  "rows": [
+    {"segments": [{"category": "snacks", "share": 1.0}]},
+    {"segments": [{"category": "household", "share": 0.6}, {"category": "drinks", "share": 0.4}]},
+    {"segments": [{"category": "household", "share": 1.0}]},
+    {"segments": [{"category": "household", "share": 1.0}]},
+    {"segments": [{"category": "household", "share": 1.0}]}
+  ]
+}

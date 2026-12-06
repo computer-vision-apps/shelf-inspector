@@ -4,7 +4,7 @@ from importlib.metadata import version
 from urllib.parse import quote
 from urllib.request import urlopen
 
-from backend.catalog import ROOT
+from backend.settings import ROOT
 
 
 def main():

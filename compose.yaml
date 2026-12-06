@@ -1,0 +1,25 @@
+services:
+  shelf-inspector:
+    build:
+      context: .
+      additional_contexts:
+        shelf_models: ${SHELF_MODEL_EXPORT:-./.local/shelf-models}
+    platform: linux/amd64
+    image: ${SHELF_IMAGE:-shelf-inspector:local}
+    environment:
+      SHELF_PUBLIC_ORIGIN: ${SHELF_PUBLIC_ORIGIN:-http://localhost:8030}
+      # The reverse proxy's address, so the per-visitor limit sees real client addresses (and nothing else is
+      # trusted to set X-Forwarded-For).
+      SHELF_TRUSTED_PROXIES: ${SHELF_TRUSTED_PROXIES:-127.0.0.1}
+    ports:
+      - "127.0.0.1:8030:8030"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cpus: 2
+    mem_limit: 4g
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
