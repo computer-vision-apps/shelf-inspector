@@ -1,4 +1,4 @@
-import { t } from "./content";
+import { locale, t } from "./content";
 import { Evaluation } from "./Evaluation";
 import { History } from "./History";
 import { Setup } from "./Setup";
@@ -23,15 +23,57 @@ function ErrorBanner({ error, retryId, onRetry }: { error: string; retryId: stri
 function DemoBanner({ app }: { app: InspectionState }) {
   if (app.catalog?.mode !== "demo") return null;
   return <div className="demo-banner" role="note">
-    {t("demo.banner", { minutes: app.catalog.retention_minutes ?? 30 })}
+    {t("demo.banner")}
   </div>;
 }
 
+/** Stands in for the form until the server's options are known; nothing can be submitted from here. */
+function CatalogUnavailable({ app }: { app: InspectionState }) {
+  const { catalogError: error, catalogChecking: checking } = app;
+  return <section className="card setup" aria-labelledby="setup-heading">
+    <h2 id="setup-heading">{t("source.title")}</h2>
+    {error ? <p key="failed" role="alert" className="error">{t("catalog.failed")} {error}</p>
+      : <p key="loading" className="muted">{t("catalog.loading")}</p>}
+    {(error || checking) && <button type="button" aria-disabled={checking}
+      onClick={() => { if (!checking) void app.retryCatalog(); }}>{t("catalog.retry")}</button>}
+  </section>;
+}
+
 function CatalogSetup({ app, pending }: { app: InspectionState; pending: boolean }) {
-  if (!app.catalog) return null;
-  return <Setup key={String(app.catalog.models_available)} pending={pending}
+  if (!app.catalog) return <CatalogUnavailable app={app}/>;
+  return <Setup pending={pending} focusSource={app.catalogRecovered}
     modelsAvailable={app.catalog.models_available} planograms={app.catalog.planograms}
-    onStart={(input) => start(app, input)}/>;
+    onStart={(input) => start(app, input)} onCheckModels={() => app.refreshCatalog()}/>;
+}
+
+/** Says what is happening. It stays quiet rather than asking for a choice while there is nothing to choose. */
+function Status({ app }: { app: InspectionState }) {
+  const nothingToChoose = app.state === "idle" && !app.catalog;
+  return <div className="status" role="status">{nothingToChoose ? "" : t("state." + app.state)}</div>;
+}
+
+function SavedListError({ app }: { app: InspectionState }) {
+  if (!app.savedError) return null;
+  return <div className="error" role="alert">{t("history.loadFailed")} {app.savedError}
+    <button type="button" onClick={() => void app.refreshSaved()}>{t("history.retry")}</button>
+  </div>;
+}
+
+function retention(minutes: number, useDays = false) {
+  const day = useDays && minutes >= 1440 && minutes % 1440 === 0;
+  const hour = minutes >= 60 && minutes % 60 === 0;
+  const unit = day ? "day" : hour ? "hour" : "minute";
+  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" })
+    .format(minutes / (day ? 1440 : hour ? 60 : 1));
+}
+
+function PrivacyFooter({ app }: { app: InspectionState }) {
+  const { catalog } = app;
+  return <footer className="wrap">{t("overview.privacy")}
+    {catalog && <> {t("overview.retention", {
+      previews: retention(catalog.preview_retention_minutes), records: retention(catalog.retention_minutes, true),
+    })}</>}
+  </footer>;
 }
 
 function CatalogEvaluation({ app }: { app: InspectionState }) {
@@ -54,15 +96,16 @@ export function App() {
         <p>{t("overview.description")}</p>
       </section>
       <CatalogSetup app={app} pending={loading || busy}/>
-      <div className="status" role="status">{t("state." + state)}</div>
+      <Status app={app}/>
       <ErrorBanner error={app.error} retryId={retryId} onRetry={(id) => void app.load(id)}/>
       {report && <Workspace key={report.id} report={report} busy={busy || loading}
         onReview={(findingId, payload) => void change(app, "PATCH", "/findings/" + findingId, payload)}
         onDelete={() => void change(app, "DELETE", "")}/>}
+      <SavedListError app={app}/>
       <History items={app.saved} activeId={report ? report.id : undefined} disabled={loading || busy}
         onOpen={(id) => open(app, id)}/>
       <CatalogEvaluation app={app}/>
     </main>
-    <footer className="wrap">{t("overview.privacy")}</footer>
+    <PrivacyFooter app={app}/>
   </>;
 }

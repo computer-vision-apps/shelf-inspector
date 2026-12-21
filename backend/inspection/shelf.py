@@ -65,7 +65,7 @@ class ShelfModels:
 
     @property
     def available(self) -> bool:
-        return (self.directory / "owlv2-image.onnx").is_file()
+        return all((self.directory / name).is_file() for name in ("owlv2-image.onnx", "owlv2-queries.json"))
 
     @cached_property
     def settings(self) -> DetectorSettings:

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inspections, request, RequestError, waitForInspection } from "./api";
+import { isCatalog } from "./catalog";
 import { errorText } from "./content";
 import type { Catalog, Report, ReviewPayload, SavedInspection, StartPayload } from "./types";
 
@@ -25,11 +26,80 @@ async function readyReport(id: string, signal: AbortSignal): Promise<Report> {
   return result;
 }
 
-/** Owns the open inspection, the saved list and the catalog. */
-export function useInspection() {
-  const [report, setReport] = useState<Report | null>(null);
+/** Marks each new request of one kind, so an older answer that arrives late is ignored. */
+function useLatest() {
+  const latest = useRef(0);
+  return useCallback(() => {
+    const ticket = ++latest.current;
+    return () => ticket === latest.current;
+  }, []);
+}
+
+/** The catalog, loaded and retried independently of any inspection. */
+function useCatalog() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogChecking, setChecking] = useState(false);
+  const [catalogRecovered, setRecovered] = useState(false);
+  const begin = useLatest();
+
+  const refreshCatalog = useCallback((signal?: AbortSignal) => {
+    const current = begin();
+    return request<unknown>("/api/v1/catalog", "GET", undefined, signal).then((body) => {
+      if (!isCatalog(body)) throw new RequestError("request");
+      if (current()) {
+        setCatalog(body);
+        setCatalogError("");
+      }
+    }).catch((problem: unknown) => {
+      if (current() && !signal?.aborted) setCatalogError(errorText(problem));
+      throw problem;
+    });
+  }, [begin]);
+
+  const retryCatalog = useCallback(async () => {
+    setChecking(true);
+    setCatalogError("");
+    try {
+      await refreshCatalog();
+      setRecovered(true);
+    } catch {
+      // The message is already shown beside the retry control.
+    } finally {
+      setChecking(false);
+    }
+  }, [refreshCatalog]);
+
+  return { catalog, catalogError, catalogChecking, catalogRecovered, refreshCatalog, retryCatalog };
+}
+
+/** This browser's saved inspections, with their own error so it can be retried on its own. */
+function useSavedList() {
   const [saved, setSaved] = useState<SavedInspection[]>([]);
+  const [savedError, setSavedError] = useState("");
+  const begin = useLatest();
+
+  const refreshSaved = useCallback((signal?: AbortSignal) => {
+    const current = begin();
+    return listSaved(signal).then((items) => {
+      if (!current()) return;
+      setSaved(items);
+      setSavedError("");
+    }, (problem: unknown) => {
+      if (current() && !signal?.aborted) setSavedError(errorText(problem));
+    });
+  }, [begin]);
+
+  return { saved, savedError, refreshSaved };
+}
+
+/** Owns the open inspection, and brings in the saved list and the catalog. */
+export function useInspection() {
+  const catalogState = useCatalog();
+  const savedState = useSavedList();
+  const { refreshCatalog } = catalogState;
+  const { refreshSaved } = savedState;
+  const [report, setReport] = useState<Report | null>(null);
   const [state, setState] = useState<AppState>(() => queryId() ? "loading" : "idle");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,27 +127,24 @@ export function useInspection() {
     return fetchReport(id, controller);
   }, [fetchReport]);
 
-  const refreshSaved = useCallback((signal?: AbortSignal) => listSaved(signal).then(setSaved, (problem: unknown) => {
-    if (!signal?.aborted) setError(errorText(problem));
-  }), []);
-
   useEffect(() => {
-    const controller = new AbortController();
-    const fail = (problem: unknown) => { if (!controller.signal.aborted) setError(errorText(problem)); };
-    request<Catalog>("/api/v1/catalog", "GET", undefined, controller.signal).then(setCatalog, fail);
-    listSaved(controller.signal).then(setSaved, fail);
+    const initialReads = new AbortController();
+    refreshCatalog(initialReads.signal).catch(() => undefined);
+    void refreshSaved(initialReads.signal);
     const id = queryId();
     if (id) {
+      // Switching reports may cancel this read while the catalog and saved list are still loading.
+      const controller = new AbortController();
       operation.current = controller;
       void fetchReport(id, controller);
     }
     return () => {
-      controller.abort();
+      initialReads.abort();
       operation.current?.abort();
     };
-  }, [fetchReport]);
+  }, [fetchReport, refreshCatalog, refreshSaved]);
 
-  return { report, setReport, catalog, saved, state, setState, error, setError, busy, setBusy, load, refreshSaved };
+  return { ...catalogState, ...savedState, report, setReport, state, setState, error, setError, busy, setBusy, load };
 }
 
 export type InspectionState = ReturnType<typeof useInspection>;

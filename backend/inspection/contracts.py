@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, field_validator, model_validator
 
 from backend.inspection.planogram import available
 from backend.vision.facings import FacingDetector
@@ -48,6 +48,7 @@ class Submission(Contract):
     before: Upload | None = None
     after: Upload | None = None
     authorized: bool = False
+    aligned_demo_layout: StrictBool = False
 
     @model_validator(mode="after")
     def validate_sources(self) -> Self:

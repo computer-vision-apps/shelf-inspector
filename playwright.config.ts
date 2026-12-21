@@ -10,7 +10,8 @@ const models = screenshots || process.env.SHELF_TEST_MODELS === "1";
 // The service serves the built web app from ./dist, so run `npm run build` first.
 export default defineConfig({
   testDir: "./tests/browser",
-  testMatch: screenshots ? "**/screenshots.spec.ts" : models ? "**/models.spec.ts" : "**/journey.spec.ts",
+  testMatch: screenshots ? "**/screenshots.spec.ts" : models ? "**/models.spec.ts"
+    : ["**/journey.spec.ts", "**/recovery.spec.ts"],
   workers: 1,
   timeout: 90_000,
   reporter: [["list"]],

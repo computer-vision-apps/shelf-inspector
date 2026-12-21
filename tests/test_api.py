@@ -15,6 +15,7 @@ from backend.api.app import API, UPLOAD_LIMIT, create_app
 from backend.inspection.catalog import scene_manifest
 from backend.settings import DATA, ROOT
 from backend.store.store import PREVIEW_TTL, RECORD_TTL
+from backend.vision.media import decode
 
 
 class LocalApiTest(unittest.TestCase):
@@ -80,6 +81,8 @@ class LocalApiTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(catalog["planogram"]["id"], "demo-3-v1")
         self.assertEqual(catalog["evaluation"]["held_out_scenes"], 9)
+        self.assertEqual((catalog["preview_retention_minutes"], catalog["retention_minutes"]), (1440, 43200))
+        self.assertEqual(self.call("/favicon.ico")[0], 204)
 
     def test_scope_and_same_origin(self):
         route, cookie, _ = self.start()
@@ -117,13 +120,24 @@ class LocalApiTest(unittest.TestCase):
         self.assertEqual(self.call(route, "DELETE", cookie=cookie)[0], 204)
         self.assertEqual(self.call(route, cookie=cookie)[0], 404)
 
+    def test_ordinary_shelf_photo_cannot_use_the_implicit_fixture_layout(self):
+        raw = (DATA / "photos" / "coke-shelves.jpg").read_bytes()
+        height, width = decode(raw).shape[:2]
+        photo = {"image": base64.b64encode(raw).decode(),
+                 "corners": [[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]]}
+        _, _, headers = self.call("/api/v1/session")
+        cookie = headers["set-cookie"].split(";")[0]
+        refused = self.call(API, "POST", {"before": photo, "authorized": True}, cookie)
+        self.assertEqual(refused[:2], (422, {"code": "demo-layout-required"}))
+        self.assertEqual(self.call(API, cookie=cookie)[1], [])
+
     def test_upload_bounds_validation_and_preview(self):
         scene = scene_manifest()["scenes"][0]
         encoded = base64.b64encode((DATA / scene["path"]).read_bytes()).decode()
         photo = {"image": encoded, "corners": scene["corners"]}
-        upload = {"authorized": True, "before": photo}
+        upload = {"authorized": True, "aligned_demo_layout": True, "before": photo}
         self.assertEqual(self.call(API, "POST", {"before": photo})[0], 422)
-        self.assertEqual(self.call(API, "POST", {"authorized": True, "before": {**photo, "image": "aaaa"}})[:2],
+        self.assertEqual(self.call(API, "POST", {**upload, "before": {**photo, "image": "aaaa"}})[:2],
                          (422, {"code": "invalid-media"}))
         self.assertEqual(self.call(API, "POST", {**upload, "before": {**photo, "corners": [[1, 1]] * 4}})[:2],
                          (422, {"code": "invalid-corners"}))
@@ -151,7 +165,8 @@ class LocalApiTest(unittest.TestCase):
                          "before": {**photo, "captured_at": "2026-11-27T08:00:00"}})[0], 422)
         self.assertEqual(self.call(API, "POST", {"authorized": True,
                          "before": {**photo, "image": "!!!?"}})[0], 422)
-        route, cookie, report = self.start({"authorized": True, "before": first, "after": second})
+        route, cookie, report = self.start({"authorized": True, "aligned_demo_layout": True,
+                                           "before": first, "after": second})
         self.assertEqual([frame["captured_at"] for frame in report["frames"]],
                          [first["captured_at"], second["captured_at"]])
         self.assertEqual(self.call(route + "/findings/before-A2", "PATCH",

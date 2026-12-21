@@ -1,4 +1,4 @@
-import { type ChangeEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { RequestError } from "./api";
 import { t } from "./content";
 import type { Point, Role, UploadPayload } from "./types";
@@ -17,6 +17,8 @@ export interface Photo {
 export function clearPhoto(): Photo {
   return { file: null, points: [], captured: "" };
 }
+
+const acceptable = (file: File) => file.size > 0 && file.size <= maxBytes && /\.(jpe?g|png)$/i.test(file.name);
 
 const imageCorners = (width: number, height: number) =>
   [[0, 0], [width - 1, 0], [width - 1, height - 1], [0, height - 1]];
@@ -56,32 +58,77 @@ interface UploadProps {
   onChange: (photo: Photo) => void;
 }
 
+/** The pixel size of the chosen file. It belongs to that file, so a dropped or replaced photo has none. */
+function useDimensions(file: File | null) {
+  const [measured, setMeasured] = useState<{ file: File; size: [number, number] } | null>(null);
+  const size = measured && measured.file === file ? measured.size : null;
+  const measure = (next: [number, number]) => { if (file) setMeasured({ file, size: next }); };
+  return [size, measure] as const;
+}
+
+function Details({ photo, size, cursor, role, onChange, onReset }: { photo: Photo; size: [number, number];
+  cursor: number; role: string; onChange: (photo: Photo) => void; onReset: () => void }) {
+  return <>
+    <Corners photo={photo} size={size} cursor={cursor} onChange={onChange} onReset={onReset}/>
+    <label>{t("source.capture", { role })}<input type="datetime-local" value={photo.captured}
+      onChange={(event) => onChange({ ...photo, captured: event.target.value })}/></label>
+  </>;
+}
+
+/** The chosen photo itself. A click places the next corner; the number fields are the keyboard equivalent. */
+function Preview({ url, alt, onPlace, onSize, onUnreadable, children }: { url: string; alt: string;
+  onPlace: (event: MouseEvent<HTMLDivElement>) => void; onSize: (width: number, height: number) => void;
+  onUnreadable: () => void; children: ReactNode }) {
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div className="upload-image" onClick={onPlace}>
+      <img src={url} alt={alt} onError={onUnreadable}
+        onLoad={(event) => onSize(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}/>
+      {children}
+    </div>
+  );
+}
+
 export function Upload({ side, photo, onChange }: UploadProps) {
-  const [size, setSize] = useState<[number, number] | null>(null);
+  const [size, measure] = useDimensions(photo.file);
   const [error, setError] = useState("");
   const [cursor, setCursor] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const roleText = t("role." + side);
+  // A removed photo must leave the native input too, or choosing the same file again raises no change event.
+  useEffect(() => { if (!photo.file && fileInput.current) fileInput.current.value = ""; }, [photo.file]);
   const url = useMemo(() => photo.file ? URL.createObjectURL(photo.file) : "", [photo.file]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
+  function reject() {
+    if (fileInput.current) fileInput.current.value = "";
+    setError(t("source.invalidFile"));
+    onChange(clearPhoto());
+  }
+
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    setSize(null);
     setCursor(0);
     setError("");
-    if (file && (!file.size || file.size > maxBytes || !/\.(jpe?g|png)$/i.test(file.name))) {
-      event.target.value = "";
-      setError(t("source.invalidFile"));
-      onChange(clearPhoto());
-      return;
-    }
-    onChange({ ...clearPhoto(), file: file ?? null });
+    if (file && !acceptable(file)) reject();
+    else onChange({ ...clearPhoto(), file: file ?? null });
+  }
+
+  function remove() {
+    setError("");
+    setCursor(0);
+    onChange(clearPhoto());
+    fileInput.current?.focus();
   }
 
   function resetCorners(width: number, height: number) {
     onChange({ ...photo, points: imageCorners(width, height) });
     setCursor(0);
+  }
+
+  function measured(width: number, height: number) {
+    measure([width, height]);
+    resetCorners(width, height);
   }
 
   // Pointer placement is a shortcut; the coordinate fields below give keyboard users the same control.
@@ -99,26 +146,15 @@ export function Upload({ side, photo, onChange }: UploadProps) {
     <label>{side === "after" ? t("source.optional") : t("source.photo", { role: roleText })}
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={choose}/>
     </label>
+    {photo.file && <button type="button" onClick={remove}>
+      {t(side === "after" ? "source.removeAfter" : "source.removeBefore")}</button>}
     {error && <p role="alert">{error}</p>}
-    {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-    {url && <div className="upload-image" onClick={place}>
-      <img src={url} alt={t("source.photo", { role: roleText })} onLoad={(event) => {
-        const { naturalWidth, naturalHeight } = event.currentTarget;
-        setSize([naturalWidth, naturalHeight]);
-        resetCorners(naturalWidth, naturalHeight);
-      }} onError={() => {
-        if (fileInput.current) fileInput.current.value = "";
-        setError(t("source.invalidFile"));
-        onChange(clearPhoto());
-      }}/>
+    {url && <Preview url={url} alt={t("source.photo", { role: roleText })} onPlace={place}
+      onSize={measured} onUnreadable={reject}>
       {ready && <CornerMarks points={photo.points} size={size} cursor={cursor}/>}
-    </div>}
-    {size && <>
-      <Corners photo={photo} size={size} cursor={cursor} onChange={onChange}
-        onReset={() => resetCorners(size[0], size[1])}/>
-      <label>{t("source.capture", { role: roleText })}<input type="datetime-local" value={photo.captured}
-        onChange={(event) => onChange({ ...photo, captured: event.target.value })}/></label>
-    </>}
+    </Preview>}
+    {size && <Details photo={photo} size={size} cursor={cursor} role={roleText} onChange={onChange}
+      onReset={() => resetCorners(size[0], size[1])}/>}
   </section>;
 }
 

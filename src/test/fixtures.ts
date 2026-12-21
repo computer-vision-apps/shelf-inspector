@@ -45,6 +45,7 @@ export const catalog: Catalog = {
   models_available: false,
   mode: "local",
   retention_minutes: 43200,
+  preview_retention_minutes: 1440,
 };
 
 export function json(body: unknown, status = 200): Response {

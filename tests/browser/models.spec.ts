@@ -41,3 +41,21 @@ test("flag possibly misplaced products against a demo planogram", async ({ page,
   await expect(page.getByRole("status").filter({hasText: "Review saved."})).toBeVisible();
   await expect(page.getByText(/Category mismatches you recorded 1/)).toBeVisible();
 });
+
+test("an ordinary uploaded photo runs with verified weights and without a fixture layout", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto("/");
+  await page.getByLabel("Image source").selectOption("upload");
+  await page.getByLabel("Before photo", {exact: true}).setInputFiles("data/photos/coke-shelves.jpg");
+  await page.getByRole("checkbox", {name: /permission to use/}).check();
+  await expect(page.getByLabel("Planogram")).toHaveValue("none");
+  await expect(page.getByRole("combobox", {name: "Detector", exact: true})).toHaveValue("owlv2-zero-shot");
+  await page.getByRole("button", {name: "Run inspection"}).click();
+  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible({timeout: 150_000});
+  await expect(page.locator(".product-outline").first()).toBeVisible();
+  const exportUrl = await page.getByRole("link", {name: /export/i}).getAttribute("href");
+  expect(exportUrl).toBeTruthy();
+  const response = await page.request.get(exportUrl ?? "");
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toMatchObject({ detector: "owlv2-zero-shot", sample: null, planogram: null });
+});

@@ -1,6 +1,6 @@
 # Shelf Inspector
 
-[![CI on the reviewed branch](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml/badge.svg?branch=v2%2Freal-product)](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml?query=branch%3Av2%2Freal-product)
+[![CI on the published v3 fixes branch](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml/badge.svg?branch=v3%2Ffixes)](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml?query=branch%3Av3%2Ffixes)
 
 Review product detections, possible gaps and placement flags in photos of a store shelf.
 
@@ -22,7 +22,15 @@ Version 0.2.0 runs in a browser. Use the source checkout or build the [Linux dem
 
 ## Quick start
 
-You need Python 3.13 x64 and Node.js 22.12 or later in the 22 series. From the project folder in PowerShell:
+The published 0.2.0 source is on [`v3/fixes`](https://github.com/computer-vision-apps/shelf-inspector/tree/v3/fixes).
+You need Python 3.13 x64 and Node.js 22.12 or later in the 22 series. For a fresh checkout in PowerShell:
+
+```powershell
+git clone --branch v3/fixes https://github.com/computer-vision-apps/shelf-inspector.git
+Set-Location shelf-inspector
+```
+
+From the project folder:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -33,8 +41,17 @@ npm run serve
 ```
 
 Open <http://127.0.0.1:8030/> and select **Run inspection** to try the synthetic glare sample. To check real
-photos, install and export the [pretrained models](docs/deploy.md#export-the-models), then restart the app.
-The source build is reachable only from your computer. There is no published download or live demo.
+photos, use the opt-in [model export and checksum verification](docs/deploy.md#export-the-models), then restart the
+server. Use **Check model availability again** to retry with the selected photo. The fixed three-facing layout is
+available for synthetic examples and uploads explicitly aligned to that layout.
+
+Your permission and alignment ticks belong to the photos you chose. Replacing, adding or removing a photo clears the
+permission tick, a successful run empties the form, and changing the image source discards the chosen photos. A
+refused run keeps them. If the shelf options or the saved list cannot be loaded, each has its own retry button.
+You can open a saved inspection while the shelf options load or recover.
+
+The source build is reachable only from your computer. Local previews expire after 24 hours and records and reviews
+after 30 days. The public-demo configuration uses 30 minutes for both. Delete an inspection to remove it sooner.
 
 ## How it works
 
@@ -57,6 +74,7 @@ category. The app saves your decisions and draws each finding back onto the phot
 
 Windows 11, Ryzen 7 7840HS CPU. Existing candidate boxes and embeddings were rescored on December 3, 2026.
 The [evaluation](docs/evaluation.md) lists commands, counts and label sources.
+Product-box AP measures alignment with product boxes. Gap findings have their own draft labels and scoring protocol.
 
 | What was measured | Data | Result |
 | --- | --- | --- |
@@ -90,8 +108,10 @@ npm run check
 npm run test:browser
 ```
 
-The default browser suite runs without ONNX files. The [check record](docs/evidence/checks.md) lists separate
-model-backed runs and the observed GitHub job results.
+The default browser suite runs without ONNX files. For the real-photo browser suite, set `SHELF_TEST_MODELS=1`
+and point `SHELF_MODEL_DIR` at the [verified model bundle](docs/deploy.md#export-the-models) for that run.
+The [architecture check record](docs/architecture.md#appendix-b-check-record) lists both profiles and links to earlier
+GitHub job results.
 
 ## Documentation
 

@@ -82,8 +82,11 @@ function Claim({ finding }: { finding: Finding }) {
       <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}
         {t("findings.looksLike", { category: t("category." + (finding.matched_category ?? "other")) })}</small></>;
   }
+  const explanation = t("reason." + finding.reason);
+  const extra = [...new Set(finding.evidence ?? [])].filter((reason) => reason !== finding.reason);
   return <><span className={finding.prediction === "gap" ? "gap-label" : ""}>{t("label." + finding.prediction)}</span>
-    <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}{t("reason." + finding.reason)}</small></>;
+    <small>{finding.uncertain && <strong>{t("findings.uncertain")} · </strong>}{explanation}
+      {extra.map((reason) => <span key={reason}> · {t("reason." + reason)}</span>)}</small></>;
 }
 
 function FindingRow({ finding, selected, onSelect }: { finding: Finding; selected: string;
