@@ -1,0 +1,7 @@
+# Checks and tests, on top of the runtime set. Regenerate the lock with: python -m tools.lock
+-r requirements.in
+coverage==7.17.5
+mypy==2.4.1
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6

@@ -5,8 +5,9 @@ import json
 import cv2
 import numpy as np
 
-from backend.catalog import DATA, PLANOGRAM, box_points
-from backend.geometry import CORNERS, SIZE, map_points, projection
+from backend.inspection.catalog import PLANOGRAM
+from backend.settings import DATA
+from backend.vision.geometry import CORNERS, SIZE, box_points, map_points, projection
 
 CANVAS = (860, 490)
 STANDARD = [(84, 74), (764, 38), (807, 396), (56, 440)]
@@ -35,7 +36,7 @@ SCENES = [
 COLORS = [(108, 74, 36), (66, 100, 159), (63, 109, 85), (114, 55, 102)]
 
 
-def paint_package(image, box, color, variant, condition, name=None):
+def paint_package(image, box, color, variant, *, condition, name=None):
     x, y, right, bottom = box
     left = x + 10 + variant % 8
     top = y + 38 + variant % 26
@@ -62,7 +63,7 @@ def render_shelf(labels, seed, condition, product_names=None):
     background = np.linspace(179, 151, height).reshape(height, 1, 1)
     if condition == "shadow":
         background -= 69
-    image = np.clip(background + [5, 11, 17] + texture, 0, 255).astype(np.uint8)
+    image = np.clip(background + np.array([5, 11, 17]) + texture, 0, 255).astype(np.uint8)
     cv2.rectangle(image, (0, 0), (719, 39), (75, 55, 41), -1)
     cv2.rectangle(image, (0, 303), (719, 359), (73, 53, 38), -1)
     cv2.putText(image, "MARKET / SHELF A", (31, 25), cv2.FONT_HERSHEY_DUPLEX, .59, (228, 231, 227), 1, cv2.LINE_AA)
@@ -76,7 +77,7 @@ def render_shelf(labels, seed, condition, product_names=None):
             if condition in {"plain", "low-detail"}:
                 color = (147, 153, 158) if condition == "low-detail" else (114, 117, 131)
             name = product_names[i] if product_names else None
-            paint_package(image, box, color, variant, condition, name)
+            paint_package(image, box, color, variant, condition=condition, name=name)
         if condition != "labels-missing":
             cv2.rectangle(image, (x + 38, 319), (right - 38, 342), (224, 233, 237), -1)
             cv2.putText(image, facing["id"], (x + 80, 336), cv2.FONT_HERSHEY_DUPLEX,

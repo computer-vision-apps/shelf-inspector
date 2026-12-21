@@ -5,9 +5,10 @@ import json
 import cv2
 import numpy as np
 
-from backend.catalog import DATA, scene_manifest
-from backend.geometry import rectify
-from backend.vision import CLASSIFIER, FEATURES, features, patches
+from backend.inspection.catalog import scene_manifest
+from backend.settings import DATA
+from backend.vision.facings import CLASSIFIER, FEATURES, features, patches
+from backend.vision.geometry import rectify
 
 
 def load_fixture(scene):

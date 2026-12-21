@@ -1,0 +1,71 @@
+{
+ "dataset": "SKU-110K test subset (frozen)",
+ "subset_file": "data/datasets/sku110k-eval.json",
+ "dataset_sha256": "fd40deee21044af97804d6583e62d43f7b317c46c70153a5fb427bd26438c226",
+ "images": 120,
+ "boxes": 17567,
+ "detector": "OWLv2 base patch16 ensemble, zero-shot (pretrained, not fine-tuned)",
+ "model_sha256": "3a6bac7262b6a8926e00966b0819eaab32d948476424d0529b63cddbaa6b367c",
+ "profiles": {
+  "accurate": {
+   "settings": {
+    "tiles_per_side": 2,
+    "scoring": "mean",
+    "threshold": 0.21,
+    "nms_iou": 0.5,
+    "max_area_fraction": 0.2,
+    "container_suppression": false,
+    "empty_threshold": 0.2,
+    "groups": null
+   },
+   "ap50": 0.5555,
+   "operating_point": {
+    "threshold": 0.21,
+    "precision": 0.6066,
+    "recall": 0.5851,
+    "true_positives": 10278,
+    "false_positives": 6665,
+    "false_negatives": 7289,
+    "false_positives_per_image": 55.5417
+   },
+   "latency_seconds": {
+    "p50": 16.32,
+    "p95": 21.26
+   }
+  },
+  "fast": {
+   "settings": {
+    "tiles_per_side": 1,
+    "scoring": "mean",
+    "threshold": 0.16,
+    "nms_iou": 0.5,
+    "max_area_fraction": 0.2,
+    "container_suppression": false,
+    "empty_threshold": 0.2,
+    "groups": null
+   },
+   "ap50": 0.4976,
+   "operating_point": {
+    "threshold": 0.16,
+    "precision": 0.4719,
+    "recall": 0.6567,
+    "true_positives": 11537,
+    "false_positives": 12911,
+    "false_negatives": 6030,
+    "false_positives_per_image": 107.5917
+   },
+   "latency_seconds": {
+    "p50": 4.23,
+    "p95": 7.31
+   }
+  }
+ },
+ "latency_note": "Wall time per photo for tiling, preprocessing, ONNX passes and candidate filtering, excluding JPEG decoding; 8 onnxruntime threads.",
+ "hardware": {
+  "cpu": "AMD Ryzen 7 7840HS",
+  "threads": 8,
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.15"
+ },
+ "date": "2026-12-01"
+}

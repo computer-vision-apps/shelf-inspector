@@ -1,0 +1,219 @@
+{
+ "chosen_on": "SKU-110K val subset (40 images)",
+ "date": "2026-12-01",
+ "rule": "accurate: highest AP@0.5 on val; fast: highest AP@0.5 with one detector pass. Threshold: best F1 on val.",
+ "profiles": {
+  "accurate": {
+   "tiles_per_side": 2,
+   "scoring": "mean",
+   "container_suppression": false,
+   "threshold": 0.21,
+   "nms_iou": 0.5,
+   "max_area_fraction": 0.2,
+   "empty_threshold": 0.2
+  },
+  "fast": {
+   "tiles_per_side": 1,
+   "scoring": "mean",
+   "container_suppression": false,
+   "threshold": 0.16,
+   "nms_iou": 0.5,
+   "max_area_fraction": 0.2,
+   "empty_threshold": 0.2
+  }
+ },
+ "tuning_table": [
+  {
+   "tiles_per_side": 1,
+   "scoring": "prompt",
+   "container_suppression": true,
+   "ap50": 0.2085,
+   "best_f1_point": {
+    "threshold": 0.12,
+    "precision": 0.3932,
+    "recall": 0.3162,
+    "true_positives": 1998,
+    "false_positives": 3084,
+    "false_negatives": 4321,
+    "false_positives_per_image": 77.1
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 1,
+   "scoring": "prompt",
+   "container_suppression": false,
+   "ap50": 0.4103,
+   "best_f1_point": {
+    "threshold": 0.16,
+    "precision": 0.4408,
+    "recall": 0.5855,
+    "true_positives": 3700,
+    "false_positives": 4693,
+    "false_negatives": 2619,
+    "false_positives_per_image": 117.325
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 1,
+   "scoring": "objectness",
+   "container_suppression": true,
+   "ap50": 0.1923,
+   "best_f1_point": {
+    "threshold": 0.13,
+    "precision": 0.3068,
+    "recall": 0.3091,
+    "true_positives": 1953,
+    "false_positives": 4412,
+    "false_negatives": 4366,
+    "false_positives_per_image": 110.3
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 1,
+   "scoring": "objectness",
+   "container_suppression": false,
+   "ap50": 0.4643,
+   "best_f1_point": {
+    "threshold": 0.18,
+    "precision": 0.4527,
+    "recall": 0.5403,
+    "true_positives": 3414,
+    "false_positives": 4127,
+    "false_negatives": 2905,
+    "false_positives_per_image": 103.175
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 1,
+   "scoring": "mean",
+   "container_suppression": true,
+   "ap50": 0.2224,
+   "best_f1_point": {
+    "threshold": 0.13,
+    "precision": 0.422,
+    "recall": 0.3141,
+    "true_positives": 1985,
+    "false_positives": 2719,
+    "false_negatives": 4334,
+    "false_positives_per_image": 67.975
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 1,
+   "scoring": "mean",
+   "container_suppression": false,
+   "ap50": 0.473,
+   "best_f1_point": {
+    "threshold": 0.16,
+    "precision": 0.4688,
+    "recall": 0.6121,
+    "true_positives": 3868,
+    "false_positives": 4383,
+    "false_negatives": 2451,
+    "false_positives_per_image": 109.575
+   },
+   "seconds_p50": 4.19
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "prompt",
+   "container_suppression": true,
+   "ap50": 0.0872,
+   "best_f1_point": {
+    "threshold": 0.14,
+    "precision": 0.2756,
+    "recall": 0.1608,
+    "true_positives": 1016,
+    "false_positives": 2670,
+    "false_negatives": 5303,
+    "false_positives_per_image": 66.75
+   },
+   "seconds_p50": 18.55
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "prompt",
+   "container_suppression": false,
+   "ap50": 0.4531,
+   "best_f1_point": {
+    "threshold": 0.21,
+    "precision": 0.4798,
+    "recall": 0.5521,
+    "true_positives": 3489,
+    "false_positives": 3783,
+    "false_negatives": 2830,
+    "false_positives_per_image": 94.575
+   },
+   "seconds_p50": 18.55
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "objectness",
+   "container_suppression": true,
+   "ap50": 0.0724,
+   "best_f1_point": {
+    "threshold": 0.14,
+    "precision": 0.1772,
+    "recall": 0.1608,
+    "true_positives": 1016,
+    "false_positives": 4717,
+    "false_negatives": 5303,
+    "false_positives_per_image": 117.925
+   },
+   "seconds_p50": 18.55
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "objectness",
+   "container_suppression": false,
+   "ap50": 0.449,
+   "best_f1_point": {
+    "threshold": 0.19,
+    "precision": 0.435,
+    "recall": 0.5874,
+    "true_positives": 3712,
+    "false_positives": 4822,
+    "false_negatives": 2607,
+    "false_positives_per_image": 120.55
+   },
+   "seconds_p50": 18.55
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "mean",
+   "container_suppression": true,
+   "ap50": 0.0975,
+   "best_f1_point": {
+    "threshold": 0.14,
+    "precision": 0.287,
+    "recall": 0.1647,
+    "true_positives": 1041,
+    "false_positives": 2586,
+    "false_negatives": 5278,
+    "false_positives_per_image": 64.65
+   },
+   "seconds_p50": 18.55
+  },
+  {
+   "tiles_per_side": 2,
+   "scoring": "mean",
+   "container_suppression": false,
+   "ap50": 0.5134,
+   "best_f1_point": {
+    "threshold": 0.21,
+    "precision": 0.5686,
+    "recall": 0.5591,
+    "true_positives": 3533,
+    "false_positives": 2680,
+    "false_negatives": 2786,
+    "false_positives_per_image": 67.0
+   },
+   "seconds_p50": 18.55
+  }
+ ]
+}

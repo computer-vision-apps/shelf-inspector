@@ -1,0 +1,200 @@
+{
+ "margin": 0.14,
+ "k": 3,
+ "chosen_on": "validation crops (drinks, pantry)",
+ "operating_points": {
+  "best_f1": 0.0,
+  "low_false_flags": 0.14
+ },
+ "rule": "app margin: smallest margin with a validation false-flag rate <= 10%",
+ "date": "2026-12-01",
+ "tuning_table": {
+  "0.0": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.6398,
+   "misplaced_recall": 0.8207,
+   "false_flag_rate_on_correctly_placed": 0.4621,
+   "f1": 0.719,
+   "margin": 0.0
+  },
+  "0.02": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.65,
+   "misplaced_recall": 0.7172,
+   "false_flag_rate_on_correctly_placed": 0.3862,
+   "f1": 0.682,
+   "margin": 0.02
+  },
+  "0.04": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.6385,
+   "misplaced_recall": 0.5724,
+   "false_flag_rate_on_correctly_placed": 0.3241,
+   "f1": 0.6036,
+   "margin": 0.04
+  },
+  "0.06": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.6396,
+   "misplaced_recall": 0.4897,
+   "false_flag_rate_on_correctly_placed": 0.2759,
+   "f1": 0.5547,
+   "margin": 0.06
+  },
+  "0.08": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.6374,
+   "misplaced_recall": 0.4,
+   "false_flag_rate_on_correctly_placed": 0.2276,
+   "f1": 0.4915,
+   "margin": 0.08
+  },
+  "0.1": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.6709,
+   "misplaced_recall": 0.3655,
+   "false_flag_rate_on_correctly_placed": 0.1793,
+   "f1": 0.4732,
+   "margin": 0.1
+  },
+  "0.12": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.7049,
+   "misplaced_recall": 0.2966,
+   "false_flag_rate_on_correctly_placed": 0.1241,
+   "f1": 0.4175,
+   "margin": 0.12
+  },
+  "0.14": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.7551,
+   "misplaced_recall": 0.2552,
+   "false_flag_rate_on_correctly_placed": 0.0828,
+   "f1": 0.3814,
+   "margin": 0.14
+  },
+  "0.16": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.7805,
+   "misplaced_recall": 0.2207,
+   "false_flag_rate_on_correctly_placed": 0.0621,
+   "f1": 0.3441,
+   "margin": 0.16
+  },
+  "0.18": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.7419,
+   "misplaced_recall": 0.1586,
+   "false_flag_rate_on_correctly_placed": 0.0552,
+   "f1": 0.2614,
+   "margin": 0.18
+  },
+  "0.2": {
+   "crops": 145,
+   "per_category_counts": {
+    "drinks": 89,
+    "pantry": 56
+   },
+   "top1_accuracy": 0.5379,
+   "top1_accuracy_by_category": {
+    "drinks": 0.7865,
+    "pantry": 0.1429
+   },
+   "misplaced_precision": 0.7143,
+   "misplaced_recall": 0.1034,
+   "false_flag_rate_on_correctly_placed": 0.0414,
+   "f1": 0.1807,
+   "margin": 0.2
+  }
+ }
+}

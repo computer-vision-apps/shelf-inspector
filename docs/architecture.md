@@ -1,144 +1,255 @@
-# Smart Shelf & Stock-Gap Inspector architecture
+# Architecture
 
-**CV‑03 · Local implementation and verification · November 27, 2026**
+For engineers working on Shelf Inspector. For how to use the app, see the [user guide](user-guide.md); for the
+measured results, the [evaluation](evaluation.md).
 
-[1. Scope and decisions](#1-scope-and-decisions) · [2. Data and geometry](#2-data-and-geometry) · [3. API and persistence](#3-api-and-persistence) · [4. Review workspace](#4-review-workspace) · [5. Model card and evaluation](#5-model-card-and-evaluation) · [6. Verification and handoff](#6-verification-and-handoff) · [7. Owner learning checkpoints](#7-owner-learning-checkpoints)
+[Overview](#overview) · [Components](#components) · [Data flow](#data-flow) · [API](#api) ·
+[Data model](#data-model) · [Decisions](#decisions) · [Model card](#model-card) ·
+[Security and privacy](#security-and-privacy) · [Testing](#testing) · [Deployment](#deployment) ·
+[Appendix A: requirements](#appendix-a-requirements-traceability) · [Appendix B: checks](#appendix-b-check-record)
 
-Implementation follows the [project requirements](../../../portfolio_cv_backend_plan/projects/CV-03_SHELF.md), [computer vision extension](../../../portfolio_cv_backend_plan/02_CV_AGENT_EXTENSION.md), [assignment](../../Handoffs/CV-03_SHELF_PROMPT.md) and [governing instructions](../AGENTS.md). [README and local commands](../README.md).
+## Overview
 
-## 1. Scope and decisions
-
-A store or warehouse associate checks a selected shelf row for potential gaps, corrects false alarms or misses, compares two ordered captures and exports evidence. Success is a reproducible held-out comparison, source and rectified overlays that agree, and a durable correction visible after reload. Supported scope is a loopback desktop web app and a responsive web layout. Native builds, direct camera capture, multi-user operation and inventory integrations are outside this local workflow. The reviewer can record the observed category of an occupied facing and flag a possible mismatch against the planogram.
-
-- **Local modular monolith.** Keep FastAPI on the starter port 8030, with a built React bundle under the same origin and one SQLite database. This supports local reload, transactions and an owner-scoped view without remote accounts, a second server or a provider. The interface is JSX with a Python-validated HTTP boundary. The browser never scores a facing.
-- **One explicit shelf row.** Match the same versioned three-facing planogram across both inputs by stable position. Operators set the image corners. The user sees source and rectified views and can correct a finding if the shelf region or visual evidence is ambiguous. General shelf detection would require separate annotation and evaluation.
-- **CPU-first comparison.** Retain the baseline and teachable glare error. Fit a regularized logistic model using an original synthetic training split. A general pretrained detector or segmenter would need independently evaluated shelf data and verified rights. The small JSON coefficient artifact carries no executable model code.
-- **Single-worker admission.** Persist a pending record, then process the admitted in-memory raster in a background thread. A process failure sends interrupted work to a recoverable failed state during startup. Durable resumption would require retaining original photos and is outside the local intake policy.
+One FastAPI process serves the built React app and a JSON API, keeps state in one SQLite file, and runs every
+model on the CPU with onnxruntime. Nothing calls an outside service at run time.
 
 ```mermaid
 flowchart LR
-    A["Authorized photo or synthetic scene"] --> B["Bounded decode and shelf corners"]
-    B --> C["Rectify and crop facings"]
-    C --> D["Baseline or appearance classifier"]
-    D --> E["SQLite report and masked preview"]
-    E --> F["React overlay and findings"]
-    F --> G["Versioned review event"]
-    G --> E
-    E --> H["Derived JSON export"]
+    Photo["Shelf photo or sample"] --> Decode["Bounded decode, EXIF upright"]
+    Decode --> View["Whole photo or straightened shelf region"]
+    View --> Tiles["Tiles (accurate) or one pass (fast)"]
+    Tiles --> OWL["OWLv2 image path (ONNX)"]
+    OWL --> Select["Scores, size filter, NMS"]
+    Select --> Rows["Rows by bottom edge"]
+    Rows --> Gaps["Gap candidates with reasons"]
+    Select --> Crops["Product crops"]
+    Crops --> DINO["DINOv2 embeddings (ONNX)"]
+    DINO --> Match["Category match vs planogram"]
+    Gaps --> Report["Findings report"]
+    Match --> Report
+    Report --> Store[("SQLite: report, previews, review events")]
+    Store --> UI["React review UI"]
+    UI -->|"accept / reject / correct"| Store
+    Store --> Export["JSON export"]
 ```
 
-| Module | Public contract and ownership | Dependencies |
+The original three-facing synthetic shelf and its two pixel-statistics scorers still run as labelled baselines.
+
+## Components
+
+| Package | Responsibility | Main files |
 | --- | --- | --- |
-| [catalog and data](../backend/catalog.py) | Versioned synthetic manifest, stable planogram, expected category and facing IDs | Local JSON and PNG |
-| [media and geometry](../backend/media.py) | Decode, reorient, validate, mask and transform source pixels | Pillow, NumPy, OpenCV |
-| [vision and inspection](../backend/inspection.py) | Prepare frames, infer gap/occupied, mark uncertainty and build projections | Geometry, features and coefficient artifact |
-| [SQLite store](../backend/store.py) | Pending/ready/failed, owned reads, retention, export projection and correction events | SQLite, inspection comparison |
-| [HTTP boundary](../backend/app.py) | Session capability, admission, body validation, sanitized status and media delivery | FastAPI, store and inspection |
-| [React workspace](../src/main.jsx) | Intake, positioning, review, compare, reopen, preview and export | Same-origin API, bundled [content](../public/shelf-inspector.model.json) |
-| [Offline tools](../tools/evaluate.py) | Generator, model fit, split audit and measured case evidence | Same vision and geometry modules, original labels |
+| `backend/api` | HTTP boundary (Host/Origin checks, cookie session, bounded JSON reads), routes, admission and per-visitor limits | [`app.py`](../backend/api/app.py), [`boundary.py`](../backend/api/boundary.py), [`limits.py`](../backend/api/limits.py) |
+| `backend/inspection` | Commands, samples, planograms, the real-photo analysis and the facing analysis, totals and comparisons | [`service.py`](../backend/inspection/service.py), [`shelf.py`](../backend/inspection/shelf.py), [`planogram.py`](../backend/inspection/planogram.py), [`contracts.py`](../backend/inspection/contracts.py) |
+| `backend/vision` | Pixel work: decoding and previews, geometry, tiling, OWLv2, product selection, rows, gaps, embeddings, matching, the legacy facing scorers | [`owlv2.py`](../backend/vision/owlv2.py), [`products.py`](../backend/vision/products.py), [`tiling.py`](../backend/vision/tiling.py), [`rows.py`](../backend/vision/rows.py), [`gaps.py`](../backend/vision/gaps.py), [`matching.py`](../backend/vision/matching.py) |
+| `backend/store` | SQLite schema, migrations, session-scoped reads, append-only review events, retention | [`store.py`](../backend/store/store.py), [`migrations/`](../backend/store/migrations) |
+| `backend/evaluation` | Offline only: datasets, frozen subsets, metrics, gap scoring, crop labels | [`metrics.py`](../backend/evaluation/metrics.py), [`gaps.py`](../backend/evaluation/gaps.py) |
+| `src/` | React + TypeScript review UI; text from [`public/shelf-inspector.model.json`](../public/shelf-inspector.model.json) | [`App.tsx`](../src/App.tsx), [`Workspace.tsx`](../src/Workspace.tsx), [`Findings.tsx`](../src/Findings.tsx) |
+| `tools/` | Downloads, model export, training, evaluation, failure gallery, locks, checks | see the [README](../README.md#project-layout) |
 
-## 2. Data and geometry
+Imports flow `api → inspection → vision` and `api → store → inspection`; `evaluation` and `tools` sit outside the
+service and are never imported by it. `backend/settings.py` holds paths and the service configuration.
 
-The [dataset manifest](../data/scenes-v1.json) names 18 original procedural images with checksums and scene groups. The artwork depicts packages and shelf surfaces without real brands, people, consent subjects or external material. The original local rendering code can regenerate pixels and truth. The labels encode what the renderer placed, before any detector runs. The files carry the known shelf quadrilaterals, the original source-image facing polygons and labels. Validation scenes include the glare pair. Both timestamps stay in the same group. Training uses six scenes and 18 facings. The test split has nine separate scenes and 27 facings and excludes model fitting. All splits share the synthetic renderer and layout.
+## Data flow
 
-**Annotation guide.** Record `occupied` when a package occupies the facing and `gap` when the position has no package. Annotate the entire expected facing in source pixels, with corners clockwise from top left. Glare leaves the semantic label intact. The occlusion example places an obstruction in front of an empty facing, so the fixture retains the hidden truth from construction. A reviewer looking at a real obstruction can use `unknown`. The IDs on the shelf identify positions. `pantry` and `drinks` express expected categories. The separate [challenge manifest](../data/challenge-v1.json) records two row regions in one additional held-out tilted image. The same package style is used for both pantry and drink products, and the top row places a rice package in the drinks facing. The annotation records the visible package category separately from occupancy.
+1. **Start.** `POST /api/v1/shelf-inspections` passes the per-visitor limit (demo only) and the global admission
+   (one inspection at a time, 20 starts a minute) *before* the body is read. The body is read as a stream with a
+   byte cap and a 12-second deadline, validated with Pydantic, and each photo is decoded with size checks before
+   pixels are allocated. A pending row is committed and `202` returns its id.
+2. **Analyse** (background thread, time limit). For the product detector:
+   [`analyze_photo`](../backend/inspection/shelf.py) straightens the marked region if the corners are not the
+   photo's own corners, runs OWLv2 per tile, keeps candidates, filters and merges them, groups rows, finds gaps and,
+   with a planogram, embeds product crops and flags possibly misplaced ones. Boxes are mapped back to source
+   pixels with the inverse homography.
+3. **Store.** The report JSON and two metadata-free JPEG previews (the photo masked outside the marked region, and
+   the working view) are written in one transaction. The original photo is dropped from memory.
+4. **Review.** `PATCH …/findings/{id}` appends one review event if the caller's `version` matches the latest one
+   (optimistic concurrency); a stale version gets `409`.
+5. **Read and export.** Reads merge the immutable report with the latest review per finding and compute totals.
+   The export is the same JSON as a download, without previews.
+6. **Expire.** A sweep deletes previews after 24 hours and records after 30 days (30 minutes for both in the
+   demo). Deleting an inspection cascades to its previews and reviews.
 
-The source coordinate system uses upright pixel centers after EXIF orientation. `geometry.py` maps the four source corner centers to corners of a 720 × 360 raster. The same matrix and its inverse map overlay points and are preserved in frame metadata. For images above 2 MP the canonical warp is rendered in three 120-row output strips. Decoding still loads the bounded source raster. Large-warp regression checks compare the strips with a full canonical warp. The fixture tolerance is 0.05 px for round-trip positions. Across 12 preserved facing vertices the measured maximum error was 1.27 × 10⁻¹³ px. The alignment test also checks a known source corner maps to its expected canonical corner.
+Failures: invalid media `422`, oversized body `413`, wrong content type `415`, busy `429` with `Retry-After`,
+missing models `503`, analysis error or time limit → the inspection becomes `failed` with a code the UI explains.
 
-## 3. API and persistence
+## API
 
-Requests run on one loopback HTTP worker. A random HttpOnly SameSite=Strict cookie is a scoped browser capability. Only its SHA-256 is saved. Keep using the same loopback hostname and browser profile to reopen results. This local capability is for a trusted computer user and a browser profile. The service validates loopback peer, Host, Origin and Fetch Metadata and refuses duplicate capability cookies. It disables proxy header trust in the documented command. A session may perform actions only on its own records.
+All routes are same-origin; the session is an HttpOnly, SameSite=Strict cookie that only stores a random token
+(the database keeps its SHA-256). Each inspection belongs to one browser session. A different session gets `404`.
 
-| Method and path | Result |
+| Method and path | Example outcome |
 | --- | --- |
-| `GET /health/live` | 200 with `project: CV-03` and `status: ok` |
-| `GET /api/v1/session` | 204 and a session cookie |
-| `GET /api/v1/catalog` | Synthetic planogram, held-out evaluation and supplemental two-row results |
-| `POST /api/v1/shelf-inspections` | 202 with `id`, `pending` and `Location` after source validation and pending commit |
-| `GET /api/v1/shelf-inspections` | Bounded saved inspection list for the current owner |
-| `GET /api/v1/shelf-inspections/{id}` | Pending, ready or failed. Ready includes frame metadata, predictions, review versions and comparison |
-| `PATCH /api/v1/shelf-inspections/{id}/findings/{findingId}` | Append accepted, rejected or corrected label with error reason, optional editor time and optional observed category |
-| `GET /api/v1/shelf-inspections/{id}/preview/{role}/{view}` | Session-scoped JPEG for before or after and source or rectified, while available |
-| `GET /api/v1/shelf-inspections/{id}/export` | Ready inspection JSON, with polygons, exposure, uncertainty, review history, per-frame totals and comparison |
-| `DELETE /api/v1/shelf-inspections/{id}` | 204 after SQLite cascades to previews and reviews |
+| `GET /health/live` | `200 {"project":"shelf-inspector","status":"ok","mode":"local"}` |
+| `GET /api/v1/session` | `204` with `Set-Cookie: cv03_shelf_owner=…` |
+| `GET /api/v1/catalog` | `200` with fields including `{"models_available":true,"mode":"local","retention_minutes":43200}` |
+| `POST /api/v1/shelf-inspections` | `202` and `Location: /api/v1/shelf-inspections/{id}`, sample request below |
+| `GET /api/v1/shelf-inspections` | `200 []` in a new browser. Saved entries include `id`, detector and status |
+| `GET /api/v1/shelf-inspections/{id}` | `200 {"id":"…","status":"pending"}` while running, then a ready report |
+| `PATCH /api/v1/shelf-inspections/{id}/findings/{findingId}` | `200` with the updated report. A stale version returns `409 {"code":"review-conflict"}` |
+| `GET /api/v1/shelf-inspections/{id}/preview/before/source` | `200 image/jpeg`. The other valid parts are `after` and `rectified`. An expired preview returns `410` |
+| `GET /api/v1/shelf-inspections/{id}/export` | `200` with the report JSON attached as `shelf-findings.json` |
+| `DELETE /api/v1/shelf-inspections/{id}` | `204`. A later read returns `404 {"code":"not-found"}` |
+| `GET /` and `GET /assets/{file}` | Built HTML and its hashed static assets |
+| `GET /shelf-inspector.model.json` | `200` with the content model and its locale messages |
 
-Submit JSON using `{"sample":"glare","detector":"brightness-v1","planogram":"demo-3-v1"}` or send `authorized: true` and a `before` object containing base64 `image`, four `corners` in source pixels and optional offset-aware `captured_at`. `after` has the same shape. Supply both timestamps in ascending order or leave both absent. A decision example is `{"version":0,"action":"correct","label":"occupied","reason":"glare"}` for `before-A1`. Acceptance uses the original model label. Rejection marks it unresolved. Corrections can use gap, occupied or unknown and must differ from the base prediction. An occupied reviewer decision can record `observed_category` as pantry, drinks or other. A different value from the expected category sets `category_mismatch`. Each event is a complete review decision. An omitted category clears the current category, while earlier observations remain in history. Per-frame totals count potential gaps and unresolved facings after applying the latest review, alongside reviewer-identified category mismatches. Stale concurrent edits receive 409 and the UI reloads the latest review without applying the rejected edit. Errors return a stable `code`. Invalid media and geometry receive 422, oversized streamed bodies 413, unsupported representations 415, saturation 429, inaccessible records 404 and expired previews 410 where the owned record still exists.
+Start a sample with the product detector and the demo layout:
 
-A streamed JSON envelope is limited to about 10.7 MiB and a 12-second read deadline. Each still JPEG or PNG is limited to 4 MiB encoded, 10 MP decoded, 120 px per minimum side, 5,000 px per maximum side and 8:1 aspect ratio. The service checks the dimensions before decoding pixels. Admission limits one inspection in flight and 20 starts per minute across the local worker. The record store limits 100 inspections and 32 review versions per facing. The SQL transaction matches owner and version, then appends one event. A ready report and all previews commit together. Rerun interrupted or failed analysis after the failure appears.
+```json
+POST /api/v1/shelf-inspections
+{"detector": "owlv2-zero-shot", "planogram": "household-bay-demo", "sample": "shelf-household"}
 
-| Data | Destination | Retention and control |
-| --- | --- | --- |
-| Original JPEG/PNG | Local browser and analysis memory | Cleared by the app on success. No original files written by the server |
-| Metadata-free JPEG previews | Owned local SQLite rows | 24 hours. Mask removes areas outside the chosen shelf; pixels inside the ROI can still be sensitive |
-| Manifest, corners, model run, findings and reviews | Owned local SQLite records | 30 days. Startup and periodic purge. Explicit deletion cascades. Export downloads findings and excludes image bytes |
-
-SQLite schema version 2 applies [migration-v2.sql](../backend/migration-v2.sql) over [migration-v1.sql](../backend/migration-v1.sql). The upgrade adds a nullable observed category to review events. A real SQLite migration test preserved the existing prediction, review version and preview, and confirmed repeated initialization. It keeps capture, geometry and immutable prediction metadata in the report and stores previews and version events separately. The service uses `.local/shelf.sqlite3`. Tests use temporary repository-local databases. No environment file, remote storage, network egress from the app, billing, native release, queue service or shared-database rollout applies. The owner is responsible for local filesystem access and any copies of downloaded reports.
-
-## 4. Review workspace
-
-On a wide screen, compare two image panels above a semantic findings table. At 320 CSS px, the images stack and the findings reflow into readable rows with their review buttons. The wider evaluation table uses a keyboard-focusable scrolling region. Keyboard controls include skip navigation, numeric corner coordinates, image view, zoom, category filter, explicit review buttons and review form controls. A focused review heading connects each action to its facing and the outline highlights the selection. Gap outlines are dashed. Text labels, scores and evidence reasons duplicate the image cues. The web content file supplies authored copy and the build bundles the same validated default. English is the sole supplied locale.
-
-Two directions considered were a fixed visual editor with a persistent sidebar and a review page with images above a table. The review page preserves comparison width and allows the table to reflow and group with its controls. References reviewed November 27, 2026. CVAT supplied the image-and-linked-region pattern, Label Studio supplied the region/details workflow, and W3C supplied semantic table guidance. The app uses original styling, data and components. [CVAT editor](https://docs.cvat.ai/docs/annotation/annotation-editor/) · [Label Studio annotation interface](https://labelstud.io/videos/annotation-ui-update/) · [W3C tables tutorial](https://www.w3.org/WAI/tutorials/tables/)
-
-Support target is current Chromium on Windows with keyboard and pointer. Desktop Edge and simulated 320 px reflow were exercised. Touch and other browser engines, OS assistive technology and physical phone workflows need separate observation. Loopback mode works without internet after installing dependencies and building. If the local service becomes unavailable, pending fetches and failed review attempts show recovery feedback. Direct camera and continuous-stream states are inapplicable.
-
-## 5. Model card and evaluation
-
-**Task and versions.** `brightness-v1` labels a facing as a potential gap when 73% or more of the inner crop reaches gray level 143. `appearance-v1` standardizes five cues and fits regularized logistic regression on the train split. Cues are Canny edge density, saturation fraction, deep-shadow fraction, clipped-highlight fraction and grayscale tonal spread. The inference threshold is 0.5. Each score describes evidence for a gap. Treat it as an uncalibrated score. Glare, shadows and scores near the decision threshold carry explicit uncertainty. The model receives rectified 720 × 360 pixels and a 12 px margin on each facing crop. OpenCV runs with one CPU thread. [Geometric transformations used by the project](https://docs.opencv.org/4.13.0/da/d54/group__imgproc__transform.html)
-
-The fitted artifact [appearance-v1.json](../data/appearance-v1.json) records the complete scaling and coefficients, fitted scene IDs and threshold. The held-out [results](../data/evaluation-v1.json) record data and weight SHA-256, CPU, tool versions, timing settings and per-facing scores. There are no downloaded weights or external datasets. Runtime licenses from the tested releases include Apache 2.0 for the OpenCV wheel, BSD-family and bundled component licenses for NumPy, MIT-CMU for Pillow, MIT for FastAPI and React and BSD-3-Clause for Uvicorn. Wheel and npm metadata carry transitive notices. Repository licensing remains an owner decision.
-
-**Hypothesis.** Appearance cues can recover a bright glare false alarm and a shadow miss, with a latency cost and possible new package errors. On nine held-out synthetic images, there were 13 gap and 14 occupied labels and zero excluded scenes.
-
-| Detector | Gap precision / recall | Occupied precision / recall | False alarms / missed gaps | One-thread wall p50 / p95 |
-| --- | --- | --- | --- | --- |
-| Brightness baseline | 11/14 = 78.6% / 11/13 = 84.6% | 11/13 = 84.6% / 11/14 = 78.6% | 3 / 2 | 4.032 / 5.359 ms |
-| Appearance classifier | 12/15 = 80.0% / 12/13 = 92.3% | 11/12 = 91.7% / 11/14 = 78.6% | 3 / 1 | 5.760 / 6.993 ms |
-
-The supplemental [two-row challenge](../data/challenge-results-v1.json) uses a single 960 × 840 image with separately calibrated rows at different shelf heights. Both frozen detectors correctly labeled two gaps and four occupied facings, with zero false alarms and zero misses. This small result stays separate from the primary test split. The reviewer flagged the intentionally misplaced pantry product at upper A3 and the flag survived reload. Category recognition accuracy was outside this experiment. [Category review](evidence/category-review.png)
-
-The classifier recovered the glare false alarm and the shadow miss, added a plain-package false alarm, and shared the low-detail false alarms and the occlusion miss. A foreground obstruction adds package-like edges and dark pixels over an empty facing. An overexposed package gives the classical baseline more bright pixels than its gap threshold. [Glare review](evidence/glare-review.png) · [Occlusion review](evidence/occlusion-narrow.png)
-
-Source polygon raster IoU averaged 1.0 using coordinates quantized to 1/16 px on the source lattice. This measures agreement for the given planogram and known corners. There is no learned localization, mask or object detection mAP. Early use of convex polygon intersection returned inaccurate overlap for near-identical rounded polygons, so the evaluator uses raster masks with positive and disjoint regression controls.
-
-Measurements used Ryzen 7 7840HS, Windows 11, Python 3.13.15, OpenCV 4.13.0 and NumPy 2.5.5. The 860 × 490 images were already decoded. Timing includes rectification, facing measurement and decision, with 15 runs per held-out scene and a separate first call. Baseline and classifier first calls were 5.444 ms and 5.882 ms, and serial means were 243.4 and 169.3 images/s. The proposed synthetic p95 budget is 40 ms. These are local wall timings on a CPU path. JPEG decoding, network, storage, high-resolution throughput, CPU utilization and peak resident memory were not measured by this benchmark. Grouped synthetic evaluation does not establish field accuracy. A workflow experiment saved editor elapsed time and measured the same automated keyboard correction end to end. See [browser timing evidence](evidence/review-time.json). Human review time is pending.
-
-## 6. Verification and handoff
-
-| Milestone | Acceptance and owner | Evidence and remaining risk |
-| --- | --- | --- |
-| M0 | Scene-group isolation, label and provenance in [manifest](../data/scenes-v1.json) | 18 original fixture hashes, six training scenes, two validation scenes and nine test scenes. Shared renderer limits generalization |
-| M1 | Known warp, source overlay and glare failure in [geometry tests](../tests/test_geometry.py) | 0.05 px tolerance met. Brightness predicted both A1 and A2 as gaps in the first example |
-| M2 | Reproducible classical vs fitted comparison in [training](../tools/train.py) and [evaluation](../tools/evaluate.py) | CPU comparison, both a baseline and a classifier failure, synthetic-only results |
-| M3 | Versioned review, retained predictions, comparison and download in [API tests](../tests/test_api.py) and [Edge tests](../tests/browser/journey.spec.js) | Bounded corrupt/chunked input, session denial and one accepted concurrent edit. Reload preserved the corrected label |
-| M4 | Per-class scores, false alarms/misses, alignment, timing in [results](../data/evaluation-v1.json) | 27 held-out facings plus six supplemental facings on one two-row shelf, both detector latencies and scripted review timing. Human-time and field validation pending |
-| M5 | [Walkthrough](../README.md), screenshots, case study and owner exercises | Inspected screenshots and performed the local flow. Owner narration, teach-backs and sign-off pending |
-
-**November 27, 2026 ledger handoff.** CV‑03 started on unborn local `main` with the standard, starter and dependency lock untracked. Git had no configured remote. Verified the starter's port 8030 liveness. The implementation remains in this checkout. Local checks used Windows 11 x64, Python 3.13.15, Node 22.13.1 and Edge 158.0.4370.45. Ruff, pip dependency consistency, npm production build, 22 Python tests and five Edge journeys passed. Runtime Python statement coverage was 98.17% with 93.64% branch coverage. Browser workflow and axe checks ran in Edge. Python function coverage, frontend coverage thresholds and changed-code duplication were not measured. npm audit and PyPI release advisory lookup returned zero reported advisories within their package scopes. Native binary review, independent manual accessibility, hosted CI, host rollback, store submission and publication remain outside the measured checks. A controlled signature scan of source and artifacts reported zero matches in its supported patterns. The Mermaid diagram parsed and the local documentation targets resolved. The regenerated manifest and model matched their original SHA-256 hashes. The shared ledger can record local implementation and verification with owner approval pending.
-
-For a fresh quality run after the README setup
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements-dev.lock.txt
-.\.venv\Scripts\python.exe -m ruff check backend tools tests
-.\.venv\Scripts\python.exe -m coverage run --branch --source=backend -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m coverage report -m
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m tools.audit_python
-npm.cmd audit --audit-level=moderate
-npm.cmd run build
-npm.cmd run test:browser
+202  {"id": "7f3c…", "status": "pending"}
 ```
 
-## 7. Owner learning checkpoints
+Upload your own photo (base64 JPEG/PNG, corners clockwise from top left in source pixels; an optional `after`
+photo has the same shape):
 
-All six require the owner's own explanation and evidence. Use the code and screenshots as reference material for the walkthrough.
+```json
+{"detector": "owlv2-zero-shot", "planogram": "none", "authorized": true,
+ "before": {"image": "<base64>", "corners": [[0, 0], [1919, 0], [1919, 1279], [0, 1279]],
+            "captured_at": "2026-11-30T10:00:00+00:00"}}
+```
 
-| Checkpoint | Exercise |
+A finding in a ready report:
+
+```json
+{"id": "before-G3", "facing_id": "G3", "kind": "gap", "row": 2, "score": 0.81, "prediction": "gap",
+ "uncertain": false, "reason": "wide-space", "evidence": [], "width_ratio": 3.2,
+ "source_polygon": [[420, 380], [710, 380], [710, 530], [420, 530]], "version": 0, "review": null,
+ "history": [], "category_mismatch": false}
+```
+
+`kind` is `gap`, `misplaced` (with `category` = what the planogram expects, `matched_category`, `margin`) or
+absent for the fixture facings. Review it:
+
+```json
+PATCH /api/v1/shelf-inspections/7f3c…/findings/before-G3
+{"version": 0, "action": "correct", "label": "occupied", "reason": "occlusion", "elapsed_ms": 4100}
+```
+
+`action` is `accept` (keep the app's label), `reject` (mark unresolved) or `correct` (with a different `label`:
+`gap`, `occupied`, `unknown`). `reason` is one of `confirmed`, `glare`, `occlusion`, `shadow`, `packaging`,
+`geometry`, `other`. For a spot that has a product, `observed_category` records what you see (`pantry`, `drinks`,
+`snacks`, `household`, `other`). Errors return `{"code": "…"}`.
+
+## Data model
+
+SQLite, schema version 3 ([`migrations/`](../backend/store/migrations)):
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `inspection` | `id`, `owner` (SHA-256 of the session token), `created`, `status` (`pending`/`ready`/`failed`), `report` (JSON), `error` | The report never changes after `ready` |
+| `preview` | `inspection_id`, `role`, `kind`, `jpeg` | Cascade-deleted; expires before the record |
+| `review_event` | `inspection_id`, `finding_id`, `version` (1–32), `created`, `action`, `label`, `reason`, `elapsed_ms`, `observed_category` | Append-only; primary key makes concurrent writes of the same version fail |
+
+Migration v3 rebuilds `review_event` to widen the category check; a real-SQLite test upgrades a v1 database and
+checks old reviews survive ([`tests/test_migration.py`](../tests/test_migration.py)).
+
+Planograms are JSON files in [`data/planograms/`](../data/planograms): rows from top to bottom, each with segments
+(`category`, `share` of the row width; shares add up to 1). Detected rows map to planogram rows by height.
+
+## Decisions
+
+**ADR 1 · Zero-shot OWLv2 on the CPU through ONNX.** *Context:* the app must work on real shelves on CPU with the supplied model weights. *Decision:* use OWLv2 base (Apache-2.0) and export only its image path to ONNX;
+encode the text prompts once and store their embeddings. *Alternatives:* Grounding DINO (similar licence, harder
+export, 900-query limit); YOLO-family detectors from Ultralytics (AGPL-3.0, not allowed without approval); running
+PyTorch in the container (≈1 GB more). *Consequences:* the container has no PyTorch; prompts change only by
+re-exporting; the export is checked against PyTorch on a fixed input (largest box difference 9e-5).
+
+**ADR 2 · Single-pass and tiled detection.** *Context:* 2 × 2 tiles improve product AP but cost 4 passes. *Decision:*
+`accurate` (tiles) for local use, `fast` (one pass) for the public demo; both chosen on the validation split and
+both reported. *Consequence:* the one-pass setting scored higher on exploratory gaps.
+
+**ADR 3 · Gaps from rows of detected products.** *Context:* there are no gap labels at SKU-110K scale and no
+licensed segmentation data. *Decision:* derive gaps geometrically from detected products (rows by bottom edge,
+spaces wider than `k` × median width), backed by the detector's "empty shelf" prompt for bare sections.
+*Alternatives:* a trained empty-shelf detector (needs licensed data: the Roboflow sets need an account), shelf
+segmentation (no data). *Consequence:* every missed product can become a false gap; the reasons and the review
+step exist for that.
+
+**ADR 4 · Category matching by embeddings and a small gallery.** *Decision:* DINOv2-small crop embeddings, mean
+of the top-3 cosine similarities per category, flag when another category wins by a margin. *Alternatives:* CLIP
+text prompts per category (no planogram-specific references), a trained classifier (no labelled data).
+*Consequence:* accuracy depends on the gallery; with 40 crops per broad category it is low (see the evaluation).
+
+**ADR 5 · One process, SQLite, JSON uploads.** Kept from the first version: one deployable unit, transactional
+reviews, no queue. Photos travel as base64 JSON with byte caps; the browser shrinks photos above 2,400 px first.
+Multipart uploads would save a third of the bytes but add a second parsing path.
+
+**ADR 6 · Demo mode in the same image.** The public demo is the same code with stricter settings (origin, 30-minute
+retention, per-visitor limit, single-pass detection, time limit and banner).
+
+## Model card
+
+| | |
 | --- | --- |
-| M0 · Ground truth and leakage | Find the two `glare` entries in the manifest. Explain why the occupied A1 label survives glare and why those captures stay in one split. Propose a new whole scene for evidence. |
-| M1 · Rectification versus scoring | In `test_geometry.py`, map A1 into the rectified raster, then back. Predict what would happen if two corners were swapped. Explain how you would distinguish an alignment error from the glare scoring error. |
-| M2 · Appearance cues and tradeoff | Trace the five features in `backend/vision.py` into the saved coefficients. Explain which cue distinguishes overexposure from plain packaging and why the same classifier still misses an occluded gap. |
-| M3 · Review and conflict | Correct A1 and reload. Inspect the export for the original prediction and version 1 review. Explain why two writes with expected version 0 result in just one committed event. |
-| M4 · Metrics | Compute baseline gap recall and the classifier's false-alarm count from the per-facing rows. Explain what the pixel IoU measures. Use the two-row sample to explain why a category observation and a gap prediction answer different questions. Time your own A1 correction and record how it differs from the scripted timing. |
-| M5 · Narrated demo | Walk through the glare false alarm and occlusion miss. Explain the privacy boundary, why a different shelf layout needs calibration and what evidence you would require before using this with store photos. |
+| Task | Find product facings and possible empty spots in a photo of a shelf; flag products whose look does not match the planogram's expected category |
+| Models | OWLv2 base patch16 ensemble (`google/owlv2-base-patch16-ensemble` @ `cfd3195b`, Apache-2.0), zero-shot, not fine-tuned. DINOv2 small (`facebook/dinov2-small` @ `ed25f3a3`, Apache-2.0) |
+| Runtime | onnxruntime 1.32 on CPU; OWLv2 input 960 × 960, prompts in `models/owlv2-queries.json`; file hashes in `models/manifest.json` |
+| Settings | Frozen on validation data: [`detector-settings.json`](../data/detector-settings.json), [`gap-settings.json`](../data/gap-settings.json), [`matching-settings.json`](../data/matching-settings.json) |
+| Quality | Product AP@0.5 0.556 (accurate) / 0.498 (fast) on 120 SKU-110K test photos; exploratory gap F1 0.524 on six previously inspected Commons photos. Independent placement and gap scores are pending. See the [evaluation](evaluation.md) |
+| Intended use | A person reviewing shelf photos they may use, to decide where to look |
+| Out of scope | Stock counts, sales or reorder decisions, identifying people, photos of shops taken without permission |
+| Known failures | Steep angles, price tags boxed as products, fully bare bays, hanging displays, broad categories with few references ([failure gallery](evaluation.md#failure-gallery)) |
+| Trained detector | RT-DETR-R18 fine-tuning is prepared ([notebook](../notebooks/train_rtdetr_sku110k.ipynb)) with a historical CPU smoke check. Full training is pending. A model trained on SKU-110K is for non-commercial use and is never shipped |
+
+Data sources and licences are in the [dataset register](dataset-register.md).
+
+## Security and privacy
+
+- **Who can call it.** Locally: a `Host` of `127.0.0.1` or `localhost`, a matching `Origin`, `Sec-Fetch-Site`
+  same-origin or none, and a connection from this computer. In the demo: exactly the configured public origin. `/health/live` is the one exception and returns
+  no data. Responses carry a strict CSP, `nosniff`, `no-referrer`, `no-store`, and HSTS in the demo.
+- **Whose data.** Every inspection query includes the session's token hash; other sessions get `404`. Duplicate cookies are
+  rejected.
+- **Bounded work.** Streamed body cap (≈10.7 MiB) and read deadline; 4 MiB and 10 MP per photo, checked before
+  decoding; at most 9 tiles; one analysis at a time with a time limit; 100 stored inspections; 32 reviews per
+  finding. The demo adds 6 starts per visitor per 10 minutes (single-process limiter, bounded memory).
+- **What is kept.** No original photo is written to disk. Previews have no metadata and are masked outside the
+  marked region (pixels inside it can still show something sensitive). Records expire; delete removes them at once.
+- **No egress.** Models load from local files; the app makes no outbound requests. Downloads happen only in the
+  offline tools, each checked against a pinned SHA-256.
+- **Model files** are ONNX graphs loaded with onnxruntime; no pickle is ever loaded (`allow_pickle=False` for NumPy
+  files).
+
+## Testing
+
+| Layer | What it covers | Command |
+| --- | --- | --- |
+| Python unit and API | geometry, media limits, tiling and mapping, rows, gaps, metrics, matching, planograms, migrations, demo mode, the real-photo path with a stand-in detector | `npm run test:py` (pytest with a 90 % branch-coverage gate) |
+| Models | exported files match the manifest; the detector finds products on a real photo; DINOv2 behaves | runs in `npm run test:py` when `models/` exists; skipped in CI |
+| Web | components, API client, content model | `npm run test:coverage` (Vitest, gates 90/85/90/90) |
+| Browser | seven model-free journeys with axe scans, including corrupt-upload recovery and cancel at two widths | `npm run test:browser` |
+| Static | Ruff, mypy, ESLint with jsx-a11y, TypeScript | `npm run check`. To use `npm run types:models`, install both locks in `.venv` |
+
+CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the static checks, unit tests with coverage,
+the build and the browser journeys on pushes and pull requests. The Chromium job runs separately from `verify`.
+The required browser suite uses an empty model directory. An explicit model run enables two real-photo cases and fails if the models are unavailable.
+
+## Deployment
+
+See [deploy.md](deploy.md) for the locked Linux x64 image, its separately exported model bundle and the
+2-CPU, 4-GiB cold sample measurement. The image copies an allowlist of pretrained model files, and the
+runtime has no training packages. The public reverse proxy, TLS and rollback require host-side verification.
+
+## Appendix A: requirements traceability
+
+| Feature | Done when | Code | Status | How it was checked | Risk |
+| --- | --- | --- | --- | --- | --- |
+| Engineering baseline | TypeScript, ESLint, ruff, mypy, pytest, coverage, CI, `npm run check` | `tsconfig.json`, `pyproject.toml`, `.github/workflows/ci.yml` | Done | Local gate record (Appendix B) | Hosted run on the fixes revision is pending |
+| Real data | SKU-110K fetched with SHA-256; licensed photos; annotation guide; frozen split | `tools/fetch_sku110k.py`, `tools/fetch_photos.py`, `data/datasets/` | Done | Hashes checked in tests; subsets drawn before tuning | Independent gap and placement labels pending |
+| Zero-shot detection | Products found on real photos, ONNX on CPU, export checked | `backend/vision/owlv2.py`, `tools/export_models.py` | Done | Manifest differences; models test; AP on test | 450 MB of models; slow on 2 threads |
+| Trained detector | Fine-tuning script, notebook, ONNX export with golden check | `tools/train_detector.py`, `notebooks/` | Prepared | Two-step CPU smoke run, export difference 1e-4 | Not trained: needs a GPU run by you |
+| Tiling | Bounded tiles, mapping back, cross-tile NMS | `backend/vision/tiling.py` | Done | Mapping and same-result tests | — |
+| Rows and gaps | Gap candidates with score, reason, uncertainty | `backend/vision/rows.py`, `gaps.py` | Done | Unit tests; gap F1 on Commons photos | False gaps where products are missed |
+| Planogram and matching | Data-driven layouts; embedding match; misplaced candidates reviewed | `backend/inspection/planogram.py`, `backend/vision/matching.py` | Done | Unit and API tests; matching evaluation | Low category accuracy with the current gallery |
+| Evaluation | Replay frozen product scores and show gap and placement scope | `tools/evaluate_*.py`, `tools/placement_holdout.py` | Product replay verified. Gap and placement accuracy pending | [Evaluation](evaluation.md) and synthetic holdout tests | Fresh photos and blind labels needed |
+| Review workflow | Accept/reject/correct with reason; versions survive reload | `backend/store/`, `src/Review.tsx` | Done (kept) | API, migration and browser tests | — |
+| Demo mode and container | Origin, retention, limits, banner, non-root image, health check | `backend/settings.py`, `Dockerfile`, `compose.yaml` | Done | Demo tests; container smoke test | Not deployed |
+| Documentation and exercises | README, user guide, architecture, learning pages, exercises | `docs/`, `exercises/` | Done | Banned-term search, link check | Human reading pending |
+
+## Appendix B: check record
+
+Detailed logs are in [docs/evidence/checks.md](evidence/checks.md). Summary of the last full run is at the end of
+that page.

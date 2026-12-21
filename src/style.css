@@ -69,10 +69,15 @@ time, .exposure, .muted, small, caption { color: var(--quiet); }
 .exposure { font-size: .82rem; margin-top: 6px; }
 .viewer { overflow: auto; max-height: 520px; border-radius: 9px; border: 1px solid #374e60; background: #1f252d; }
 .viewer svg { width: 100%; display: block; }
+/* "Fit" shows the whole photo: tall photos are letterboxed instead of scrolling. */
+.viewer:not(.magnified) svg { max-height: 518px; }
 .viewer.magnified svg { width: 150%; max-width: none; }
 .outline { fill: #a1eee21b; stroke: #b1efe2; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
 .outline.gap { fill: #ffcc641d; stroke: #ffd171; stroke-dasharray: 7 4; }
 .outline.selected { stroke: #fff; stroke-width: 3.5px; }
+.demo-banner { padding: 10px 16px; background: #fff3cd; color: #3d2f00; border-bottom: 1px solid #e0c97a;
+  text-align: center; font-weight: 650; }
+.product-outline { fill: none; stroke: #8fd3ff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: .85; }
 .facing-label { fill: #fff; stroke: #182737; stroke-width: 3px; paint-order: stroke; font-weight: 750; }
 .table-scroll { overflow-x: auto; }
 .table-scroll table { min-width: 680px; }
@@ -121,5 +126,6 @@ footer { color: var(--quiet); padding-block: 7px 25px; font-size: .88rem; }
 @media (forced-colors: active) {
   .outline { stroke: CanvasText; }
   .outline.selected { stroke: Highlight; }
+  .product-outline { stroke: CanvasText; }
   .facing-label { stroke: Canvas; fill: CanvasText; }
 }

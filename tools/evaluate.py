@@ -8,9 +8,10 @@ from time import perf_counter_ns
 import cv2
 import numpy as np
 
-from backend.catalog import DATA, scene_manifest
-from backend.geometry import map_points, rectify
-from backend.vision import BASELINE, CLASSIFIER, inspect, weights
+from backend.inspection.catalog import scene_manifest
+from backend.settings import DATA
+from backend.vision.facings import BASELINE, CLASSIFIER, inspect, weights
+from backend.vision.geometry import map_points, rectify
 from tools.metrics import polygon_iou
 from tools.train import load_fixture
 
@@ -20,7 +21,7 @@ def digest(name):
 
 
 def audit_split(scenes):
-    groups = {}
+    groups: dict[str, set[str]] = {}
     for scene in scenes:
         groups.setdefault(scene["scene"], set()).add(scene["split"])
     if any(len(parts) != 1 for parts in groups.values()):
@@ -55,7 +56,8 @@ def measure(detector, scenes):
             _, report = inspect(image, scene["corners"], detector)
             wall.append((perf_counter_ns() - t0) / 1e6)
         for expected, finding in zip(scene["truth"], report["findings"], strict=True):
-            overlap = polygon_iou(expected["source_polygon"], finding["source_polygon"], scene["width"], scene["height"])
+            overlap = polygon_iou(expected["source_polygon"], finding["source_polygon"],
+                                  scene["width"], scene["height"])
             rows.append({"scene": scene["id"], "condition": scene["condition"], "facing": finding["id"],
                          "truth": expected["label"], "prediction": finding["prediction"],
                          "score": finding["score"], "uncertain": finding["uncertain"], "iou": overlap})

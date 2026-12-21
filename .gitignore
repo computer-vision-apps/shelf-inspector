@@ -11,3 +11,8 @@ dist/
 .coverage
 playwright-report/
 test-results/
+.cache/
+models/*.onnx
+models/*.onnx.data
+coverage/
+.tmp/

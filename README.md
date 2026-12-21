@@ -1,53 +1,105 @@
-# Smart Shelf & Stock-Gap Inspector
+# Shelf Inspector
 
-Review potential shelf gaps from one authorized shelf photo or compare two photos of the same shelf. Examine the original perspective and the rectified shelf, review each facing, and download a derived JSON report. A shelf photo can support a visual review and cannot establish inventory quantities.
+[![CI on the reviewed branch](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml/badge.svg?branch=v2%2Freal-product)](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml?query=branch%3Av2%2Freal-product)
 
-![Shelf Inspector in Edge with a before-and-after shelf and the saved A1 glare correction](docs/evidence/glare-review.png)
+Review product detections, possible gaps and placement flags in photos of a store shelf.
 
-## Run locally
+![Shelf Inspector highlighting products and possible gaps in a real photo](docs/media/demo.gif)
 
-Verified on Windows 11 x64 with Python 3.13.15, Node 22.13.1 and Microsoft Edge. Run in PowerShell from this repository.
+*Vitamin shelves photographed by Jedimentat44, CC BY 2.0. The animation adds product boxes, gap outlines and a review.*
+[Original photo and licence](docs/dataset-register.md#wikimedia-commons-photos).
+
+Version 0.2.0 runs in a browser. Use the source checkout or build the [Linux demo container](docs/deploy.md).
+
+## What you can do
+
+- **Check a shelf photo** for products and empty spots that deserve a closer look.
+- **Straighten a shelf** by marking its four corners and see the outlines on the original photo.
+- **Review a finding** by accepting, rejecting or correcting it. Your decisions survive a reload.
+- **Compare with a planogram** to see products that resemble a different category.
+- **Compare two photos** taken before and after restocking.
+- **Export findings as JSON** or delete an inspection from the browser.
+
+## Quick start
+
+You need Python 3.13 x64 and Node.js 22.12 or later in the 22 series. From the project folder in PowerShell:
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --require-hashes -r backend/requirements.lock.txt
-npm.cmd ci
-npm.cmd run build
-.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8030 --no-proxy-headers --limit-concurrency 32 --no-access-log
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: --require-hashes -r backend/requirements-dev.lock.txt
+npm ci --no-audit --no-fund
+npm run build
+npm run serve
 ```
 
-Open [Shelf Inspector](http://127.0.0.1:8030/) in Edge. Stop the service with Ctrl+C. In a second terminal, confirm the process identity.
+Open <http://127.0.0.1:8030/> and select **Run inspection** to try the synthetic glare sample. To check real
+photos, install and export the [pretrained models](docs/deploy.md#export-the-models), then restart the app.
+The source build is reachable only from your computer. There is no published download or live demo.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Photo[Shelf photo] --> Region[Straighten marked region]
+    Region --> Detector[OWLv2 detects products]
+    Detector --> Rows[Group products into rows]
+    Rows --> Gaps[Mark wide gaps]
+    Detector --> Match[DINOv2 compares crop categories]
+    Gaps --> Review[Review and export]
+    Match --> Review
+```
+
+OWLv2 looks for product shapes using text prompts. Shelf Inspector groups the boxes by their bottom edge and
+checks wide spaces for glare or texture. With a planogram, DINOv2 compares each crop with examples of the expected
+category. The app saves your decisions and draws each finding back onto the photo you supplied.
+
+## Results
+
+Windows 11, Ryzen 7 7840HS CPU. Existing candidate boxes and embeddings were rescored on December 3, 2026.
+The [evaluation](docs/evaluation.md) lists commands, counts and label sources.
+
+| What was measured | Data | Result |
+| --- | --- | --- |
+| Product-box detection, AP@0.5 | 120 frozen SKU-110K test photos, 17,567 labeled boxes | 0.556 tiled, 0.498 single pass |
+| Gap detection, exploratory | 6 Commons photos, 35 draft gaps | F1 0.524 single pass, 0.235 brightness baseline |
+| Constructed placement mismatch | 130 crops from 2 Commons photos, 130 matching and 130 wrong-category comparisons | Precision 28/35 (0.80), recall 28/130 (0.215) |
+| Independent gap and placement accuracy | Fresh photos and blind labels pending | Unmeasured |
+
+## Limitations
+
+- The gap algorithm changed after a test photo was inspected. The exploratory gap scores describe those six pictures.
+- The placement comparison deliberately swapped the expected category and reused one reference photo. The gallery
+  covers four broad categories. Use flags to decide what to review on the shelf.
+- Glare, steep angles, missing product detections and obstructions can create false gaps. The app checks photos,
+  so it cannot tell you how much stock is behind a facing.
+- The interface was checked on Windows Edge and at 320 CSS pixels. Physical phones and screen readers remain untested.
+
+## Project layout
+
+| Where | What you will find |
+| --- | --- |
+| `src/`, `public/` | React review screen and its text |
+| `backend/` | FastAPI, CPU inference and SQLite storage |
+| `data/`, `models/` | Photos, settings, archived scores and model checksums |
+| `tests/`, `tools/`, `exercises/` | Verification, evaluation tools and unsolved exercises |
+
+## Development and tests
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8030/health/live
+npm run check
+npm run test:browser
 ```
 
-## Reproduce the glare correction
+The default browser suite runs without ONNX files. The [check record](docs/evidence/checks.md) lists separate
+model-backed runs and the observed GitHub job results.
 
-1. Keep **Synthetic glare comparison** and **Brightness baseline** selected. Choose **Run inspection**. The before image has glare on A1 and a visible gap at A2.
-2. In **Findings**, activate **Review A1**, choose **Correct label**, set **Appears occupied** and use **Glare obscures detail** as the reason. Save the review.
-3. Reload the page. A1 still shows the model’s original potential gap and the saved reviewer label. **Before and after** uses the reviewed A1 label. **Export findings** downloads the annotation history and comparison as JSON.
-4. Select **Appearance classifier** and run the same sample to compare scores. Use **Saved inspections** to return to the reviewed run. The **Synthetic occlusion case** shows a missed gap at A2. The same review workflow records that correction.
+## Documentation
 
-To review a possible misplaced category, choose **Synthetic two-row shelf · upper row** and inspect A3. Its planogram expects drinks and the package reads RICE. In **Review A3**, accept the occupied finding, set **Observed category** to **Pantry** and save. The mismatch appears in the findings and in the derived JSON totals. The upper and lower sample options use separate regions of the same shelf image.
+[User guide](docs/user-guide.md) · [Architecture and API](docs/architecture.md) · [Evaluation](docs/evaluation.md) ·
+[Container](docs/deploy.md) · [Learning exercises](exercises/README.md)
 
-For owned photos, select **Authorized shelf photos**, select a before image and an optional after image, then mark the four corners of the same shelf row on each photo or enter the pixel coordinates. The single demo planogram divides the rectified row into three expected facings. Use corresponding views and ordered timestamps when supplying times.
+## License and credits
 
-## Checks
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-npm.cmd run test:browser
-$env:SHELF_CPU_LABEL = 'AMD Ryzen 7 7840HS' # Set to your CPU model for a new report
-.\.venv\Scripts\python.exe -m tools.evaluate
-```
-
-Build the web bundle before the Edge checks. The browser tests start an isolated service on loopback port 8130 with a temporary SQLite database. To regenerate the synthetic PNGs and fit the classifier from the recorded training split, run `python -m tools.fixtures` and then `python -m tools.train` with the repository virtual environment. Run `python -m tools.challenge` to regenerate and evaluate the separate two-row challenge.
-
-[Architecture, evaluation, model card and learning exercises](docs/architecture.md) · [Per-facing results](data/evaluation-v1.json) · [Reviewed occlusion at 320 px](docs/evidence/occlusion-narrow.png)
-
-## Data and scope
-
-Processing stays on this computer. The server holds originals in memory during analysis and removes inbound metadata and pixels outside the marked shelf from stored previews. Details visible inside the selected shelf remain visible. Use **Delete inspection** to remove the local record and its previews immediately. The service expires previews after 24 hours and results after 30 days. Keep derived downloads under your own retention controls.
-
-The demo uses original procedural shelf scenes and locally fitted coefficients. The detectors score gap versus occupied in the three-facing row. Category mismatches come from the reviewer’s observations and the expected planogram categories. Read the model card for glare, occlusion, packaging and generalization limits. No project licence has been chosen yet.
+The app is [MIT licensed](LICENSE). The [dataset register](docs/dataset-register.md) lists Commons photo authors
+and per-file Creative Commons terms. The SKU-110K evaluation uses local academic, noncommercial data.
+OWLv2 (Google), DINOv2 (Meta) and the RT-DETR checkpoint prepared for optional fine-tuning use Apache-2.0.
