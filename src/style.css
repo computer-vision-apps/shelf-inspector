@@ -46,7 +46,7 @@ button, .button { display: inline-flex; justify-content: center; align-items: ce
   border: 1px solid #91a6b4; color: var(--ink); background: #fff; text-decoration: none; border-radius: 7px;
   font-weight: 650; cursor: pointer; text-align: center; }
 button:hover:not(:disabled), .button:hover { background: #e8f3ef; }
-button:disabled { opacity: .66; cursor: wait; }
+button:disabled, button[aria-disabled="true"] { opacity: .66; cursor: wait; }
 .primary { color: #fff; background: var(--primary); border-color: var(--primary); }
 .primary:hover:not(:disabled) { color: #fff; background: #104941; }
 .danger { color: #8c2025; }

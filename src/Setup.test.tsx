@@ -41,10 +41,13 @@ describe("Setup", () => {
     const run = screen.getByRole("button", { name: "Run inspection" });
     expect(run).toBeDisabled();
     await userEvent.click(screen.getByRole("checkbox", { name: /permission/ }));
+    expect(run).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: /align.*three.demo facings/i }));
     await userEvent.click(run);
     await waitFor(() => expect(onStart).toHaveBeenCalled());
     const input = (onStart.mock.calls[0] as unknown[] | undefined)?.[0] as { before: { corners: number[][] } };
     expect(input.before.corners[0]).toEqual([12, 0]);
+    expect(input).toMatchObject({ aligned_demo_layout: true });
     await waitFor(() => expect(screen.getByRole("checkbox", { name: /permission/ })).not.toBeChecked());
   });
 
@@ -82,7 +85,8 @@ describe("detectorsFor", () => {
   it("pairs real photos with the product detector and fixtures with the facing scorers", () => {
     expect(detectorsFor("shelf-drinks", true)).toEqual(["owlv2-zero-shot"]);
     expect(detectorsFor("glare", true)).toEqual(["brightness-v1", "appearance-v1"]);
-    expect(detectorsFor("upload", false)).toEqual(["brightness-v1", "appearance-v1"]);
+    expect(detectorsFor("upload", false)).toEqual([]);
+    expect(detectorsFor("upload", false, true)).toEqual(["brightness-v1", "appearance-v1"]);
   });
 });
 

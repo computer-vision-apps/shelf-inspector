@@ -133,16 +133,44 @@ test("flag a category mismatch and process both shelf heights", async ({ page })
 test("your own photo with keyboard-editable corners", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Image source").selectOption("upload");
-  await page.getByRole("combobox", {name: "Detector", exact: true}).selectOption("brightness-v1");
   const run = page.getByRole("button", {name: "Run inspection"});
   await page.getByLabel("Before photo", {exact: true}).setInputFiles("data/fixtures/glare-before.png");
   await expect(page.getByLabel("Top left X")).toBeVisible();
   await page.getByLabel("Top left X").fill("84");
   await expect(run).toBeDisabled();
   await page.getByRole("checkbox", {name: /permission to use/}).check();
+  await expect(run).toBeDisabled();
+  await page.getByRole("checkbox", {name: /aligned each photo/}).check();
   await run.click();
   await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
   await expect(page.getByText("Your photos", {exact: false}).last()).toBeVisible();
+});
+
+test("an ordinary photo waits for verified models and the synthetic example stays available", async ({ page }) => {
+  const submissions: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/v1/shelf-inspections")) {
+      submissions.push(request.postData() ?? "");
+    }
+  });
+  await page.goto("/");
+  await page.getByLabel("Image source").selectOption("upload");
+  await page.getByLabel("Before photo", {exact: true}).setInputFiles("data/photos/coke-shelves.jpg");
+  await expect(page.getByLabel("Top left X")).toBeVisible();
+  await page.getByRole("checkbox", {name: /permission to use/}).check();
+  await expect(page.getByLabel("Planogram")).toHaveValue("none");
+  const run = page.getByRole("button", {name: "Run inspection"});
+  await expect(run).toBeDisabled();
+  await page.getByRole("button", {name: "Check model availability again"}).click();
+  await expect(page.getByRole("button", {name: "Check model availability again"})).toBeEnabled();
+  await expect(page.getByLabel("Top left X")).toBeVisible();
+  expect(submissions).toEqual([]);
+  await page.getByRole("button", {name: "Choose the synthetic glare example"}).focus();
+  await page.keyboard.press("Enter");
+  await run.click();
+  await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0]).toContain('"sample":"glare"');
 });
 
 for (const width of [1280, 320]) {
@@ -152,16 +180,17 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({width, height: 820});
     await page.goto("/");
     await page.getByLabel("Image source").selectOption("upload");
-    await page.getByRole("combobox", {name: "Detector", exact: true}).selectOption("brightness-v1");
     const input = page.getByLabel("Before photo", {exact: true});
     const run = page.getByRole("button", {name: "Run inspection"});
-    await page.getByRole("checkbox", {name: /permission to use/}).check();
     await input.setInputFiles({name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a photo")});
     await expect(page.getByRole("alert")).toHaveText("Choose a readable JPEG or PNG up to 25 MB.");
+    await expect(page.getByRole("checkbox", {name: /permission to use/})).toBeDisabled();
     await expect(run).toBeDisabled();
 
     await input.setInputFiles("data/fixtures/glare-before.png");
     await expect(page.getByLabel("Top left X")).toBeVisible();
+    await page.getByRole("checkbox", {name: /permission to use/}).check();
+    await page.getByRole("checkbox", {name: /aligned each photo/}).check();
     await run.click();
     await expect(page.getByRole("heading", {name: "Shelf inspection", exact: true})).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);

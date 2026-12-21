@@ -85,6 +85,8 @@ class Runtime:
         self.admit()
         try:
             submission = await read_json(request, Submission, UPLOAD_LIMIT)
+            if submission.before and submission.detector != SHELF_DETECTOR and not submission.aligned_demo_layout:
+                raise StoreError("demo-layout-required", 422)
             if submission.detector == SHELF_DETECTOR and not self.models.available:
                 raise StoreError("models-missing", 503)
             frames = await run_in_threadpool(prepare, submission)
@@ -234,7 +236,7 @@ def install_pages(app: FastAPI, config: ServiceConfig) -> None:
         layouts = [{"id": plan.id, "title": plan.title, "note": plan.note} for plan in available().values()]
         return {"planogram": PLANOGRAM, "planograms": layouts, "evaluation": results, "challenge": challenge,
                 "real": real_result(models.profile), "models_available": models.available, "mode": config.mode,
-                "retention_minutes": config.record_ttl // 60}
+                "retention_minutes": config.record_ttl // 60, "preview_retention_minutes": config.preview_ttl // 60}
 
     @app.get("/api/v1/session")
     def session(request: Request) -> Response:
@@ -251,6 +253,10 @@ def install_pages(app: FastAPI, config: ServiceConfig) -> None:
     @app.get("/shelf-inspector.model.json")
     def content_model() -> Response:
         return FileResponse(ROOT / "public" / "shelf-inspector.model.json", media_type="application/json")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def empty_icon() -> Response:
+        return Response(status_code=204)
 
     app.mount("/assets", StaticFiles(directory=ROOT / "dist" / "assets", check_dir=False), name="assets")
 

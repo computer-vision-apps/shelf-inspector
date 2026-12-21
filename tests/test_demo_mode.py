@@ -98,3 +98,28 @@ def test_an_analysis_that_runs_too_long_is_failed_and_blocks_new_work_until_it_s
     asyncio.run(runtime.finish(inspection_id, [], "brightness-v1", "glare"))
     assert store.read("t" * 43, inspection_id)["error"] == "analysis-timeout"
     assert runtime.busy is False
+
+
+def test_demo_records_and_previews_expire_at_thirty_minutes(tmp_path, monkeypatch):
+    config = load_config({"SHELF_MODE": "demo", "SHELF_PUBLIC_ORIGIN": "https://shelf.example.org"})
+    app = create_app(tmp_path / "demo.sqlite3", config=config)
+    store = app.state.runtime.store
+    owner = "a" * 43
+    store.initialize()
+    monkeypatch.setattr("backend.store.store.time", lambda: 10_000)
+    inspection_id = store.create(owner)
+    store.ready(inspection_id, {"frames": []}, {("before", "source"): b"preview"})
+    monkeypatch.setattr("backend.store.store.time", lambda: 11_799)
+    assert store.read(owner, inspection_id)["status"] == "ready"
+    assert store.image(owner, inspection_id, "before", "source") == b"preview"
+    monkeypatch.setattr("backend.store.store.time", lambda: 11_800)
+    with pytest.raises(StoreError) as expired:
+        store.read(owner, inspection_id)
+    assert expired.value.status == 404
+    with pytest.raises(StoreError) as preview:
+        store.image(owner, inspection_id, "before", "source")
+    assert preview.value.status == 404
+    store.purge()
+    with store.connect() as database:
+        assert database.execute("SELECT count(*) FROM inspection").fetchone()[0] == 0
+        assert database.execute("SELECT count(*) FROM preview").fetchone()[0] == 0

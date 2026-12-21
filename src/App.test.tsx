@@ -28,6 +28,7 @@ describe("App", () => {
     backend();
     render(<App/>);
     expect(await screen.findByRole("heading", { name: "How well it works" })).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(/previews.*24 hours.*records.*30 days/i);
     await userEvent.click(screen.getByRole("button", { name: "Run inspection" }));
     expect(await screen.findByRole("heading", { name: "Shelf inspection" })).toBeInTheDocument();
     expect(location.search).toContain(READY.id);
@@ -62,12 +63,16 @@ describe("App", () => {
 
   it("shows the public-demo banner in demo mode", async () => {
     stubFetch(
-      (url) => url === "/api/v1/catalog" ? json({ ...catalog, mode: "demo", retention_minutes: 30 }) : undefined,
+      (url) => url === "/api/v1/catalog" ? json({ ...catalog, mode: "demo", retention_minutes: 30,
+        preview_retention_minutes: 30 }) : undefined,
       (url) => url === "/api/v1/session" ? json(null, 204) : undefined,
       (url) => url === API ? json([]) : undefined,
     );
     render(<App/>);
-    expect(await screen.findByRole("note")).toHaveTextContent(/public demo.*30 minutes/i);
+    expect(await screen.findByRole("note")).toHaveTextContent(/public demo/i);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent(/previews.*30 minutes.*records.*30 minutes/i);
+    expect(footer).not.toHaveTextContent(/24 hours|30 days/);
   });
 
   it("offers a retry when an inspection cannot be loaded", async () => {

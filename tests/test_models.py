@@ -1,6 +1,6 @@
 """The exported ONNX models on this machine match their manifest and behave sensibly on a real photo.
 
-Skipped when `models/` has no ONNX files (CI, or before `python -m tools.export_models`).
+Skipped when the configured model directory has no ONNX files (CI, or before exporting models).
 """
 
 import hashlib
@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 
 from backend.inspection.shelf import load_profile
-from backend.settings import DATA, ROOT
+from backend.settings import DATA, MODEL_DIR
 from backend.vision.products import collect, select
 
-MODELS = ROOT / "models"
+MODELS = MODEL_DIR
 pytestmark = [pytest.mark.models,
               pytest.mark.skipif(not (MODELS / "owlv2-image.onnx").is_file(), reason="ONNX models not exported")]
 

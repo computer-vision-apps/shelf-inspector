@@ -83,6 +83,7 @@ export interface Report {
   preview_available: boolean;
   detector: string;
   sample: string | null;
+  planogram?: string | null;
   frames: Frame[];
   comparison: Change[];
 }
@@ -138,8 +139,9 @@ export interface Catalog {
   challenge: ChallengeData;
   real: RealResult | null;
   models_available: boolean;
-  mode?: "local" | "demo";
-  retention_minutes?: number;
+  mode: "local" | "demo";
+  retention_minutes: number;
+  preview_retention_minutes: number;
 }
 
 export interface ReviewPayload {
@@ -164,4 +166,5 @@ export interface StartPayload {
   before?: UploadPayload;
   after?: UploadPayload | null;
   authorized?: boolean;
+  aligned_demo_layout?: boolean;
 }

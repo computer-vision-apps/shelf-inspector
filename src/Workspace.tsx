@@ -101,7 +101,9 @@ export function Workspace({ report, onReview, onDelete, busy }: WorkspaceProps) 
       <div className="section-head">
         <div><h2 id="workspace-heading">{t("workspace.title")}</h2>
           <p className="muted">{report.sample ? t("source." + (report.sample === "glare" ? "sample" : report.sample))
-            : t("workspace.authorized")} · {t("detector." + report.detector)}</p></div>
+            : t("workspace.authorized")} · {t("detector." + report.detector)}</p>
+          {report.planogram === "demo-3-v1" && <p className="muted">{t("workspace.demoLayout")}</p>}
+        </div>
         <div className="actions">
           <a className="button" href={`${inspections}/${report.id}/export`} download>{t("workspace.export")}</a>
           <DeleteControls busy={busy} onDelete={onDelete}/>

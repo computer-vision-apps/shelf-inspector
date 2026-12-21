@@ -24,8 +24,16 @@ aisle or restock.
    same shelf.
 3. Leave the four corners at the photo's edges to check the whole photo, or click the photo (or type the numbers)
    to move the corners onto one shelf section, clockwise from the top left. **Use image corners** resets them.
-4. Tick **I have permission to use these photos.**
-5. Keep **Detector** on **Product detector (OWLv2, zero-shot)** and select **Run inspection**.
+4. Tick **I have permission to use these photos.** The box becomes available once a before photo is chosen. The tick
+   applies to the photos you chose: replacing, adding or removing either one clears it. **Remove before photo** and
+   **Remove after photo** take a photo out again, and changing **Image source** discards both.
+5. Keep **Detector** on **Product detector (OWLv2, zero-shot)** and select **Run inspection**. When the run succeeds
+   the form is emptied, so you can choose the next photo, including the same file again. If the run is refused, for
+   example while another inspection is running, your photos and corners stay in place so you can try again.
+
+**If the page cannot load.** When the shelf options do not arrive, the form is replaced by a message and **Retry
+loading shelf options**; nothing can be sent until they load. Open and saved inspections stay usable. The saved list
+has its own **Retry loading saved inspections** button.
 
 **What you see.** The status line says the check is running; with the product detector it can take tens of seconds on a CPU.
 Then the inspection opens below.
