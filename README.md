@@ -1,6 +1,6 @@
 # Shelf Inspector
 
-[![CI on the published v3 fixes branch](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml/badge.svg?branch=v3%2Ffixes)](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml?query=branch%3Av3%2Ffixes)
+[![CI](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/computer-vision-apps/shelf-inspector/actions/workflows/ci.yml?query=branch%3Amain)
 
 Review product detections, possible gaps and placement flags in photos of a store shelf.
 
@@ -22,11 +22,10 @@ Version 0.2.0 runs in a browser. Use the source checkout or build the [Linux dem
 
 ## Quick start
 
-The published 0.2.0 source is on [`v3/fixes`](https://github.com/computer-vision-apps/shelf-inspector/tree/v3/fixes).
 You need Python 3.13 x64 and Node.js 22.12 or later in the 22 series. For a fresh checkout in PowerShell:
 
 ```powershell
-git clone --branch v3/fixes https://github.com/computer-vision-apps/shelf-inspector.git
+git clone https://github.com/computer-vision-apps/shelf-inspector.git
 Set-Location shelf-inspector
 ```
 
